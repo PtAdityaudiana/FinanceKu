@@ -1,24 +1,39 @@
 # FinanceKu
 
-Aplikasi web **personal finance tracker** berbasis mobile-first untuk penggunaan pribadi (single-user), dibangun dengan Laravel, MySQL, Tailwind CSS, dan Alpine.js.
+Aplikasi web **personal finance tracker** berbasis mobile-first (PWA) untuk penggunaan pribadi (*single-user*), dibangun dengan Laravel, MySQL, Tailwind CSS, dan Alpine.js.
 
 ## Tech Stack
 
 - **Backend:** PHP 8.4+, Laravel 13
 - **Database:** MySQL
-- **Frontend:** Blade, Tailwind CSS v4, Alpine.js, Vite
+- **Frontend:** Blade, Tailwind CSS v4, Alpine.js 3, Vite
+- **Ekspor Laporan:** `maatwebsite/excel` (`.xlsx` & `.csv`), `barryvdh/laravel-dompdf` (`.pdf`)
+- **PWA:** Web App Manifest, Service Worker (Network-First HTML & Cache-First aset statis), halaman offline khusus
 - **Testing & Formatting:** Pest, Laravel Pint
 
-## Fitur Saat Ini (Fase 1 — Fondasi)
+## Fitur Utama
 
-- **Autentikasi Single-User:** Halaman login (`/login`) dan logout (`/logout`) tanpa registrasi publik, dilengkapi rate limiting login, Remember Me aktif secara default, dan `SESSION_LIFETIME` yang diperpanjang (`43200` menit / 30 hari).
-- **Skema Database & Model Eloquent:**
-  - `users` (`current_streak`, `last_active_date`)
-  - `categories` (`name`, `type`, `icon`, `color`) + relasi `hasMany` ke transaksi
-  - `transactions` (`category_id`, `type`, `amount`, `note`, `transaction_date`) + relasi `belongsTo` ke kategori
-  - `budgets` (`period_type`, `amount`, `is_dynamic`, `start_date`, `end_date`)
-- **Seeder Awal:** Akun default serta kategori awal untuk **Expense** (*Makan & Minum*, *Transportasi*, *Belanja*, *Tagihan*, *Lainnya*) dan **Income** (*Gaji*, *Bonus*, *Freelance*, *Lainnya*).
- 
+- **Autentikasi Single-User:** Halaman login (`/login`) dan logout (`/logout`) tanpa registrasi publik, dilengkapi rate limiting login, Remember Me aktif secara default, dan durasi sesi panjang (`SESSION_LIFETIME=43200` / 30 hari).
+- **Dashboard Ringkasan & Streak (`/`):**
+  - Total Sisa Uang (saldo bersih) beserta ringkasan pemasukan & pengeluaran hari ini.
+  - Badge streak pencatatan harian (`🔥 X Hari`) yang otomatis diperbarui setiap ada transaksi baru.
+  - Kartu Sisa Budget Aktif dengan progress bar berwarna dan banner peringatan over-budget.
+  - Komparasi pengeluaran & pemasukan **Hari Ini vs Kemarin** beserta status hemat/boros.
+  - Pratinjau 5 aktivitas transaksi terbaru.
+- **Pencatatan Cepat (Quick Add) & Riwayat Transaksi (`/transactions`):**
+  - Bottom sheet instan via Floating Action Button (`+`) dengan toggle Pengeluaran/Pemasukan, input nominal `inputmode="numeric"` berformat pemisah ribuan otomatis, grid kategori 1-klik, catatan opsional, dan waktu otomatis.
+  - Riwayat transaksi dikelompokkan kronologis (`Hari Ini`, `Kemarin`, format tanggal `20 Nov 2026`) lengkap dengan subtotal pemasukan/pengeluaran harian.
+  - Filter berdasarkan tipe (`Semua` / `Keluar` / `Masuk`), kategori, dan rentang tanggal, serta fitur Edit & Hapus dengan konfirmasi.
+- **Pengaturan & Tracking Budget (`/budgets`):**
+  - Pengaturan batas budget Bulanan, Mingguan, dan Harian dalam satu halaman mobile-first.
+  - Dukungan **Tanggal Mulai Siklus Bulanan (`1–31`)** agar selaras dengan tanggal gajian dan otomatis bergulir tiap bulan.
+  - **Mode Budget Harian Dinamis** yang otomatis membagi sisa budget bulanan ke sisa hari siklus aktif.
+- **Laporan Keuangan & Ekspor Data (`/reports`):**
+  - Preset periode cepat (`Siklus Budget Aktif`, `Minggu Ini`, `Bulan Ini`, `Bulan Lalu`, `Rentang Kustom`) dengan pratinjau ringkasan & breakdown pengeluaran per kategori.
+  - Unduh laporan siap cetak dalam format **PDF** (DomPDF), **Excel (`.xlsx`)**, dan **CSV (`.csv`)** dengan nama file dinamis sesuai periode.
+- **Mobile-First & PWA:**
+  - Tata letak ramah layar ponsel (`max-w-md`), target sentuh minimal `44px`, angka sejajar (`tabular-nums`), dukungan *safe area*, pencegahan *double submit*, ikon aplikasi, dan prompt *Install to Home Screen*.
+
 ## Instalasi & Setup Lokal
 
 1. **Clone repositori & install dependensi:**
@@ -58,7 +73,11 @@ Setelah menjalankan `php artisan migrate --seed`, Anda dapat masuk menggunakan a
 - **Email:** `admin@financeku.test`
 - **Password:** `password`
 
-> Segera ganti email dan password default tersebut sebelum digunakan di lingkungan produksi.
+> **Keamanan:** Segera ganti email dan password default tersebut sebelum digunakan di lingkungan produksi.
+
+## Deployment Produksi
+
+Untuk konfigurasi `.env` produksi, urutan perintah build/migrasi, dan checklist HTTPS/PWA, lihat panduan lengkap di [DEPLOYMENT.md](DEPLOYMENT.md).
 
 ## Pengujian & Code Formatting
 
