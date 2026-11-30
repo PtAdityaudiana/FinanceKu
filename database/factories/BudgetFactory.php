@@ -21,6 +21,7 @@ class BudgetFactory extends Factory
             'period_type' => 'monthly',
             'amount' => fake()->randomFloat(2, 500000, 5000000),
             'is_dynamic' => false,
+            'cycle_start_day' => 1,
             'start_date' => now()->startOfMonth()->toDateString(),
             'end_date' => now()->endOfMonth()->toDateString(),
         ];

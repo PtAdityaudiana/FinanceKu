@@ -181,13 +181,18 @@
                         <div x-show="activeTab === '{{ $periodKey }}'" class="space-y-2.5">
                             <div class="flex items-start justify-between gap-2">
                                 <div>
-                                    <div class="flex items-center gap-1.5">
+                                    <div class="flex flex-wrap items-center gap-1.5">
                                         <span class="text-xs font-medium text-slate-500">
                                             {{ $item['status'] === 'exceeded' ? 'Melebihi batas' : 'Sisa jatah' }} {{ strtolower($item['label']) }}
                                         </span>
                                         @if ($item['is_dynamic'])
                                             <span class="rounded-full bg-teal-50 px-2 py-0.5 text-[10px] font-semibold text-teal-700">
                                                 Dinamis
+                                            </span>
+                                        @endif
+                                        @if (! empty($item['period_range_label']))
+                                            <span class="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">
+                                                {{ $item['period_range_label'] }}
                                             </span>
                                         @endif
                                     </div>

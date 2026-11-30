@@ -270,3 +270,144 @@ test('dashboard displays budget empty state when no budgets configured, and acti
         Carbon::setTestNow();
     }
 });
+
+test('user can configure custom monthly cycle start day and validation enforces 1 to 31 range', function (): void {
+    Carbon::setTestNow(Carbon::parse('2026-11-30 10:00:00'));
+
+    try {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->from(route('budgets.index'))
+            ->post(route('budgets.store'), [
+                'monthly_amount' => '3000000',
+                'cycle_start_day' => '32',
+            ])
+            ->assertRedirect(route('budgets.index'))
+            ->assertSessionHasErrors('cycle_start_day');
+
+        $this->actingAs($user)
+            ->post(route('budgets.store'), [
+                'monthly_amount' => '3000000',
+                'cycle_start_day' => '25',
+                'is_dynamic_daily' => '1',
+            ])
+            ->assertRedirect(route('budgets.index'))
+            ->assertSessionHas('success');
+
+        $monthly = Budget::where('period_type', 'monthly')->first();
+
+        expect($monthly)->not->toBeNull()
+            ->and($monthly->cycle_start_day)->toBe(25)
+            ->and($monthly->start_date->toDateString())->toBe('2026-11-25')
+            ->and($monthly->end_date->toDateString())->toBe('2026-12-24');
+    } finally {
+        Carbon::setTestNow();
+    }
+});
+
+test('budget service resolves custom monthly cycle ranges across month, year, and short-month boundaries', function (): void {
+    $service = app(BudgetService::class);
+
+    // 30 Nov with payday 25 -> 25 Nov - 24 Des (25 remaining days inclusive)
+    $novRange = $service->getMonthlyCycleRange(Carbon::parse('2026-11-30'), 25);
+    expect($novRange['start']->toDateString())->toBe('2026-11-25')
+        ->and($novRange['end']->toDateString())->toBe('2026-12-24')
+        ->and($novRange['label'])->toBe('25 Nov – 24 Des')
+        ->and($service->getRemainingDaysInMonth(Carbon::parse('2026-11-30'), 25))->toBe(25);
+
+    // 10 Des with payday 25 -> still 25 Nov - 24 Des (15 remaining days inclusive)
+    $decEarlyRange = $service->getMonthlyCycleRange(Carbon::parse('2026-12-10'), 25);
+    expect($decEarlyRange['start']->toDateString())->toBe('2026-11-25')
+        ->and($decEarlyRange['end']->toDateString())->toBe('2026-12-24')
+        ->and($service->getRemainingDaysInMonth(Carbon::parse('2026-12-10'), 25))->toBe(15);
+
+    // 25 Des with payday 25 -> crosses into next year (25 Des 2026 - 24 Jan 2027)
+    $yearBoundary = $service->getMonthlyCycleRange(Carbon::parse('2026-12-25'), 25);
+    expect($yearBoundary['start']->toDateString())->toBe('2026-12-25')
+        ->and($yearBoundary['end']->toDateString())->toBe('2027-01-24')
+        ->and($yearBoundary['label'])->toBe('25 Des 2026 – 24 Jan 2027');
+
+    // Short month clamping: payday 31 on 28 Feb 2026 -> 28 Feb - 30 Mar 2026
+    $febEndRange = $service->getMonthlyCycleRange(Carbon::parse('2026-02-28'), 31);
+    expect($febEndRange['start']->toDateString())->toBe('2026-02-28')
+        ->and($febEndRange['end']->toDateString())->toBe('2026-03-30');
+
+    // Short month clamping: payday 31 on 15 Feb 2026 -> 31 Jan - 27 Feb 2026
+    $febMidRange = $service->getMonthlyCycleRange(Carbon::parse('2026-02-15'), 31);
+    expect($febMidRange['start']->toDateString())->toBe('2026-01-31')
+        ->and($febMidRange['end']->toDateString())->toBe('2026-02-27');
+});
+
+test('dynamic daily budget and reports respect custom monthly cycle start day', function (): void {
+    // Today = 2026-11-30, payday = 25 => active cycle 25 Nov - 24 Des (25 remaining days inclusive)
+    Carbon::setTestNow(Carbon::parse('2026-11-30 12:00:00'));
+
+    try {
+        $user = User::factory()->create();
+        $expenseCategory = Category::factory()->expense()->create();
+
+        Budget::factory()->create([
+            'period_type' => 'monthly',
+            'amount' => 3000000,
+            'is_dynamic' => false,
+            'cycle_start_day' => 25,
+            'start_date' => '2026-11-25',
+            'end_date' => '2026-12-24',
+        ]);
+        Budget::factory()->create([
+            'period_type' => 'daily',
+            'amount' => 0,
+            'is_dynamic' => true,
+            'cycle_start_day' => 1,
+            'start_date' => '2026-11-30',
+            'end_date' => '2026-11-30',
+        ]);
+
+        // Expense BEFORE cycle start (20 Nov) MUST be excluded from current cycle!
+        Transaction::factory()->create([
+            'category_id' => $expenseCategory->id,
+            'type' => 'expense',
+            'amount' => 900000,
+            'transaction_date' => '2026-11-20 10:00:00',
+        ]);
+
+        // Expense INSIDE cycle before today (26 Nov): 500.000
+        // Dynamic daily limit = (3.000.000 - 500.000) / 25 = 100.000
+        Transaction::factory()->create([
+            'category_id' => $expenseCategory->id,
+            'type' => 'expense',
+            'amount' => 500000,
+            'transaction_date' => '2026-11-26 10:00:00',
+        ]);
+
+        // Expense today (30 Nov): 25.000
+        Transaction::factory()->create([
+            'category_id' => $expenseCategory->id,
+            'type' => 'expense',
+            'amount' => 25000,
+            'transaction_date' => '2026-11-30 09:00:00',
+        ]);
+
+        $overview = app(BudgetService::class)->getBudgetOverview();
+
+        expect($overview['items']['monthly']['spent'])->toBe(525000.0)
+            ->and($overview['items']['monthly']['period_range_label'])->toBe('25 Nov – 24 Des')
+            ->and($overview['items']['daily']['limit'])->toBe(100000.0)
+            ->and($overview['items']['daily']['spent'])->toBe(25000.0)
+            ->and($overview['items']['daily']['remaining'])->toBe(75000.0)
+            ->and($overview['items']['daily']['status'])->toBe('safe');
+
+        $this->actingAs($user)
+            ->get(route('home'))
+            ->assertOk()
+            ->assertSee('25 Nov – 24 Des');
+
+        $this->actingAs($user)
+            ->get(route('reports.index'))
+            ->assertOk()
+            ->assertSee('Siklus Budget Aktif (25 Nov – 24 Des)');
+    } finally {
+        Carbon::setTestNow();
+    }
+});

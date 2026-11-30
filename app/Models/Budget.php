@@ -20,6 +20,7 @@ class Budget extends Model
         'period_type',
         'amount',
         'is_dynamic',
+        'cycle_start_day',
         'start_date',
         'end_date',
     ];
@@ -34,6 +35,7 @@ class Budget extends Model
         return [
             'amount' => 'decimal:2',
             'is_dynamic' => 'boolean',
+            'cycle_start_day' => 'integer',
             'start_date' => 'date',
             'end_date' => 'date',
         ];

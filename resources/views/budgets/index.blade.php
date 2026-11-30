@@ -10,6 +10,9 @@
         || old('is_dynamic_daily') === true;
 
     $dynamicContext = $overview['dynamic_context'];
+    $savedCycleStartDay = (int) ($monthlyBudget?->cycle_start_day ?? 1);
+    $initialCycleStartDay = (int) old('cycle_start_day', $savedCycleStartDay);
+    $todayIso = now()->toDateString();
 @endphp
 
 @section('content')
@@ -22,9 +25,12 @@
             dailyRaw: @js(preg_replace('/\D/', '', (string) $initialDaily)),
             dailyFormatted: '',
             isDynamicDaily: {{ $initialDynamic ? 'true' : 'false' }},
+            cycleStartDay: {{ $initialCycleStartDay }},
+            savedCycleStartDay: {{ $savedCycleStartDay }},
             spentBeforeToday: {{ (float) $dynamicContext['spent_before_today'] }},
-            remainingDays: {{ (int) $dynamicContext['remaining_days_in_month'] }},
+            todayIso: @js($todayIso),
             submitting: false,
+            months: ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'],
 
             init() {
                 this.monthlyFormatted = this.formatThousands(this.monthlyRaw);
@@ -43,13 +49,59 @@
                 this[`${field}Formatted`] = this.formatThousands(digits);
             },
 
+            daysInMonth(year, monthIndex) {
+                return new Date(year, monthIndex + 1, 0).getDate();
+            },
+
+            get cycleInfo() {
+                const [y, m, d] = this.todayIso.split('-').map(Number);
+                const today = new Date(y, m - 1, d);
+                const startDay = Math.max(1, Math.min(31, Number(this.cycleStartDay || 1)));
+
+                let start;
+                let end;
+
+                if (startDay === 1) {
+                    start = new Date(y, m - 1, 1);
+                    end = new Date(y, m - 1, this.daysInMonth(y, m - 1));
+                } else {
+                    const currentStart = Math.min(startDay, this.daysInMonth(y, m - 1));
+                    if (d >= currentStart) {
+                        start = new Date(y, m - 1, currentStart);
+                        const nextYear = m === 12 ? y + 1 : y;
+                        const nextMonthIdx = m === 12 ? 0 : m;
+                        const nextStart = new Date(nextYear, nextMonthIdx, Math.min(startDay, this.daysInMonth(nextYear, nextMonthIdx)));
+                        end = new Date(nextStart.getFullYear(), nextStart.getMonth(), nextStart.getDate() - 1);
+                    } else {
+                        const prevYear = m === 1 ? y - 1 : y;
+                        const prevMonthIdx = m === 1 ? 11 : m - 2;
+                        start = new Date(prevYear, prevMonthIdx, Math.min(startDay, this.daysInMonth(prevYear, prevMonthIdx)));
+                        const nextStart = new Date(y, m - 1, currentStart);
+                        end = new Date(nextStart.getFullYear(), nextStart.getMonth(), nextStart.getDate() - 1);
+                    }
+                }
+
+                const msPerDay = 86400000;
+                const remainingDays = Math.max(1, Math.round((end - today) / msPerDay) + 1);
+                const startLabel = `${start.getDate()} ${this.months[start.getMonth()]}`;
+                const endLabel = `${end.getDate()} ${this.months[end.getMonth()]}`;
+                const label = start.getFullYear() !== end.getFullYear()
+                    ? `${startLabel} ${start.getFullYear()} – ${endLabel} ${end.getFullYear()}`
+                    : `${startLabel} – ${endLabel}`;
+
+                return { label, remainingDays };
+            },
+
             get dynamicDailyPreview() {
                 const monthly = Number(this.monthlyRaw || 0);
                 if (monthly <= 0) {
                     return null;
                 }
-                const remainingBeforeToday = Math.max(0, monthly - this.spentBeforeToday);
-                return Math.round(remainingBeforeToday / Math.max(1, this.remainingDays));
+                const spentBasis = Number(this.cycleStartDay) === Number(this.savedCycleStartDay)
+                    ? this.spentBeforeToday
+                    : 0;
+                const remainingBeforeToday = Math.max(0, monthly - spentBasis);
+                return Math.round(remainingBeforeToday / Math.max(1, this.cycleInfo.remainingDays));
             }
         }"
         class="space-y-4"
@@ -86,7 +138,7 @@
                 <div class="flex items-center justify-between gap-2">
                     <div>
                         <h2 class="text-sm font-bold text-slate-900">Budget Bulanan</h2>
-                        <p class="text-[11px] text-slate-500">Batas total pengeluaran selama bulan ini</p>
+                        <p class="text-[11px] text-slate-500">Batas total pengeluaran per siklus bulanan</p>
                     </div>
                     @if ($monthlyBudget)
                         <button
@@ -116,10 +168,38 @@
                     </div>
                 </div>
 
+                <!-- Pilihan Tanggal Mulai Siklus Bulanan (Payday) -->
+                <div class="mt-3 rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-3">
+                    <div class="flex items-center justify-between gap-2">
+                        <label for="cycle-start-day" class="text-xs font-semibold text-slate-700">
+                            Mulai Siklus Setiap Tanggal
+                        </label>
+                        <span
+                            class="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700"
+                            x-text="cycleInfo.label"
+                        ></span>
+                    </div>
+                    <select
+                        id="cycle-start-day"
+                        name="cycle_start_day"
+                        x-model.number="cycleStartDay"
+                        class="mt-2 block min-h-[42px] w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 focus:outline-none"
+                    >
+                        @for ($day = 1; $day <= 31; $day++)
+                            <option value="{{ $day }}" @selected($initialCycleStartDay === $day)>
+                                Tanggal {{ $day }}{{ $day === 1 ? ' (Awal Bulan)' : '' }}
+                            </option>
+                        @endfor
+                    </select>
+                    <p class="mt-1.5 text-[11px] text-slate-500">
+                        Cocok disesuaikan dengan tanggal gajian. Untuk bulan pendek, tanggal 29–31 otomatis mengikuti hari terakhir bulan.
+                    </p>
+                </div>
+
                 @if (isset($overview['items']['monthly']))
                     @php $mItem = $overview['items']['monthly']; @endphp
-                    <p class="mt-2 text-xs text-slate-500">
-                        Terpakai bulan ini:
+                    <p class="mt-2.5 text-xs text-slate-500">
+                        Terpakai siklus ini ({{ $mItem['period_range_label'] }}):
                         <strong class="font-semibold text-slate-700">Rp {{ number_format($mItem['spent'], 0, ',', '.') }}</strong>
                         ({{ $mItem['percentage'] }}%)
                     </p>
@@ -193,7 +273,7 @@
                 <div class="mt-3 flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3">
                     <div class="min-w-0">
                         <p class="text-xs font-semibold text-slate-800">Mode Budget Harian Dinamis</p>
-                        <p class="mt-0.5 text-[11px] text-slate-500">Otomatis membagi sisa budget bulanan ke sisa hari bulan ini</p>
+                        <p class="mt-0.5 text-[11px] text-slate-500">Otomatis membagi sisa budget bulanan ke sisa hari siklus aktif</p>
                     </div>
                     <button
                         type="button"
@@ -249,8 +329,11 @@
                                 <span class="text-emerald-700" x-text="'Rp ' + formatThousands(dynamicDailyPreview)"></span>
                             </p>
                             <p class="mt-1 text-[11px] text-emerald-700/90">
-                                Dihitung dari sisa budget bulanan sebelum hari ini dibagi
-                                <span class="font-semibold" x-text="remainingDays"></span> hari tersisa di bulan ini.
+                                Siklus <span class="font-semibold" x-text="cycleInfo.label"></span>
+                                (<span class="font-semibold" x-text="cycleInfo.remainingDays"></span> hari tersisa).
+                                <span x-show="Number(cycleStartDay) !== Number(savedCycleStartDay)">
+                                    Simpan untuk menghitung ulang dengan pengeluaran siklus baru.
+                                </span>
                             </p>
                         </div>
                     </template>

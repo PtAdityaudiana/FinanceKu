@@ -55,16 +55,20 @@ class BudgetController extends Controller
         $validated = $request->validated();
         $today = Carbon::today();
         $isDynamicDaily = (bool) ($validated['is_dynamic_daily'] ?? false);
+        $cycleStartDay = (int) ($validated['cycle_start_day'] ?? 1);
 
-        DB::transaction(function () use ($validated, $today, $isDynamicDaily): void {
+        DB::transaction(function () use ($validated, $today, $isDynamicDaily, $cycleStartDay): void {
             if (isset($validated['monthly_amount'])) {
+                $monthlyCycle = $this->budgetService->getMonthlyCycleRange($today, $cycleStartDay);
+
                 Budget::updateOrCreate(
                     ['period_type' => 'monthly'],
                     [
                         'amount' => $validated['monthly_amount'],
                         'is_dynamic' => false,
-                        'start_date' => $today->copy()->startOfMonth()->toDateString(),
-                        'end_date' => $today->copy()->endOfMonth()->toDateString(),
+                        'cycle_start_day' => $cycleStartDay,
+                        'start_date' => $monthlyCycle['start']->toDateString(),
+                        'end_date' => $monthlyCycle['end']->toDateString(),
                     ],
                 );
             } else {
@@ -77,6 +81,7 @@ class BudgetController extends Controller
                     [
                         'amount' => $validated['weekly_amount'],
                         'is_dynamic' => false,
+                        'cycle_start_day' => 1,
                         'start_date' => $today->copy()->startOfWeek()->toDateString(),
                         'end_date' => $today->copy()->endOfWeek()->toDateString(),
                     ],
@@ -91,6 +96,7 @@ class BudgetController extends Controller
                     [
                         'amount' => 0,
                         'is_dynamic' => true,
+                        'cycle_start_day' => 1,
                         'start_date' => $today->toDateString(),
                         'end_date' => $today->toDateString(),
                     ],
@@ -101,6 +107,7 @@ class BudgetController extends Controller
                     [
                         'amount' => $validated['daily_amount'],
                         'is_dynamic' => false,
+                        'cycle_start_day' => 1,
                         'start_date' => $today->toDateString(),
                         'end_date' => $today->toDateString(),
                     ],

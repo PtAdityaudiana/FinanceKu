@@ -34,6 +34,10 @@ class SaveBudgetRequest extends FormRequest
 
         $sanitized['is_dynamic_daily'] = $this->boolean('is_dynamic_daily');
 
+        if ($this->input('cycle_start_day') === null || $this->input('cycle_start_day') === '') {
+            $sanitized['cycle_start_day'] = 1;
+        }
+
         $this->merge($sanitized);
     }
 
@@ -49,6 +53,7 @@ class SaveBudgetRequest extends FormRequest
             'weekly_amount' => ['nullable', 'numeric', 'gt:0', 'max:9999999999999.99'],
             'daily_amount' => ['nullable', 'numeric', 'gt:0', 'max:9999999999999.99'],
             'is_dynamic_daily' => ['boolean'],
+            'cycle_start_day' => ['integer', 'min:1', 'max:31'],
         ];
     }
 
@@ -88,6 +93,9 @@ class SaveBudgetRequest extends FormRequest
             'daily_amount.numeric' => 'Nominal budget harian harus berupa angka.',
             'daily_amount.gt' => 'Nominal budget harian harus lebih dari 0.',
             'daily_amount.max' => 'Nominal budget harian melebihi batas maksimum.',
+            'cycle_start_day.integer' => 'Tanggal mulai siklus harus berupa angka.',
+            'cycle_start_day.min' => 'Tanggal mulai siklus minimal tanggal 1.',
+            'cycle_start_day.max' => 'Tanggal mulai siklus maksimal tanggal 31.',
         ];
     }
 }

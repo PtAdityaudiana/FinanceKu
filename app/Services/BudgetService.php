@@ -32,6 +32,26 @@ class BudgetService
     ];
 
     /**
+     * Indonesian short month names mapped by month number.
+     *
+     * @var array<int, string>
+     */
+    private const array INDONESIAN_MONTHS = [
+        1 => 'Jan',
+        2 => 'Feb',
+        3 => 'Mar',
+        4 => 'Apr',
+        5 => 'Mei',
+        6 => 'Jun',
+        7 => 'Jul',
+        8 => 'Agu',
+        9 => 'Sep',
+        10 => 'Okt',
+        11 => 'Nov',
+        12 => 'Des',
+    ];
+
+    /**
      * Build the full budget tracking overview for active periods.
      *
      * @return array{
@@ -39,6 +59,7 @@ class BudgetService
      *     items: array<string, array{
      *         period_type: string,
      *         label: string,
+     *         period_range_label: string|null,
      *         limit: float,
      *         spent: float,
      *         remaining: float,
@@ -52,15 +73,17 @@ class BudgetService
      *     dynamic_context: array{
      *         spent_before_today: float,
      *         remaining_days_in_month: int,
-     *         today_expense: float
+     *         today_expense: float,
+     *         cycle_start_day: int,
+     *         cycle_label: string,
+     *         cycle_start: string,
+     *         cycle_end: string
      *     }
      * }
      */
     public function getBudgetOverview(?CarbonInterface $referenceDate = null): array
     {
         $today = ($referenceDate ? Carbon::instance($referenceDate) : Carbon::today())->startOfDay();
-        $expenses = $this->getActivePeriodExpenses($today);
-        $remainingDays = $this->getRemainingDaysInMonth($today);
 
         $budgets = Budget::query()
             ->whereIn('period_type', ['daily', 'weekly', 'monthly'])
@@ -70,6 +93,11 @@ class BudgetService
         $monthlyBudget = $budgets->get('monthly');
         $weeklyBudget = $budgets->get('weekly');
         $dailyBudget = $budgets->get('daily');
+
+        $cycleStartDay = $this->normalizeCycleStartDay((int) ($monthlyBudget?->cycle_start_day ?? 1));
+        $monthlyCycle = $this->getMonthlyCycleRange($today, $cycleStartDay);
+        $expenses = $this->getActivePeriodExpenses($today, $cycleStartDay);
+        $remainingDays = $this->getRemainingDaysInMonth($today, $cycleStartDay);
 
         $items = [];
 
@@ -114,6 +142,7 @@ class BudgetService
                 limit: (float) $monthlyBudget->amount,
                 spent: $expenses['month'],
                 isDynamic: false,
+                periodRangeLabel: $monthlyCycle['label'],
             );
         }
 
@@ -135,12 +164,52 @@ class BudgetService
                 'spent_before_today' => $expenses['month_before_today'],
                 'remaining_days_in_month' => $remainingDays,
                 'today_expense' => $expenses['today'],
+                'cycle_start_day' => $cycleStartDay,
+                'cycle_label' => $monthlyCycle['label'],
+                'cycle_start' => $monthlyCycle['start']->toDateString(),
+                'cycle_end' => $monthlyCycle['end']->toDateString(),
             ],
         ];
     }
 
     /**
-     * Calculate expense totals for today, current week, current month, and month-to-date before today.
+     * Resolve the active monthly budget cycle start and end timestamps for a given cycle start day (1-31).
+     *
+     * @return array{start: Carbon, end: Carbon, label: string}
+     */
+    public function getMonthlyCycleRange(?CarbonInterface $referenceDate = null, int $cycleStartDay = 1): array
+    {
+        $today = ($referenceDate ? Carbon::instance($referenceDate) : Carbon::today())->startOfDay();
+        $day = $this->normalizeCycleStartDay($cycleStartDay);
+
+        if ($day === 1) {
+            $start = $today->copy()->startOfMonth()->startOfDay();
+            $end = $today->copy()->endOfMonth()->endOfDay();
+        } else {
+            $currentMonthStartDay = min($day, $today->daysInMonth);
+
+            if ($today->day >= $currentMonthStartDay) {
+                $start = $today->copy()->setDay($currentMonthStartDay)->startOfDay();
+                $nextMonth = $today->copy()->startOfMonth()->addMonthNoOverflow();
+                $nextStart = $nextMonth->copy()->setDay(min($day, $nextMonth->daysInMonth))->startOfDay();
+                $end = $nextStart->copy()->subDay()->endOfDay();
+            } else {
+                $prevMonth = $today->copy()->startOfMonth()->subMonthNoOverflow();
+                $start = $prevMonth->copy()->setDay(min($day, $prevMonth->daysInMonth))->startOfDay();
+                $nextStart = $today->copy()->setDay($currentMonthStartDay)->startOfDay();
+                $end = $nextStart->copy()->subDay()->endOfDay();
+            }
+        }
+
+        return [
+            'start' => $start,
+            'end' => $end,
+            'label' => $this->formatCycleLabel($start, $end),
+        ];
+    }
+
+    /**
+     * Calculate expense totals for today, current week, current monthly cycle, and cycle-to-date before today.
      *
      * @return array{
      *     today: float,
@@ -149,26 +218,28 @@ class BudgetService
      *     month_before_today: float
      * }
      */
-    public function getActivePeriodExpenses(?CarbonInterface $referenceDate = null): array
+    public function getActivePeriodExpenses(?CarbonInterface $referenceDate = null, int $cycleStartDay = 1): array
     {
         $today = ($referenceDate ? Carbon::instance($referenceDate) : Carbon::today())->startOfDay();
+        $monthlyCycle = $this->getMonthlyCycleRange($today, $cycleStartDay);
 
         return [
             'today' => $this->sumExpensesBetween($today->copy()->startOfDay(), $today->copy()->endOfDay()),
             'week' => $this->sumExpensesBetween($today->copy()->startOfWeek(), $today->copy()->endOfWeek()),
-            'month' => $this->sumExpensesBetween($today->copy()->startOfMonth(), $today->copy()->endOfMonth()),
-            'month_before_today' => $this->sumExpensesBefore($today->copy()->startOfMonth(), $today->copy()->startOfDay()),
+            'month' => $this->sumExpensesBetween($monthlyCycle['start'], $monthlyCycle['end']),
+            'month_before_today' => $this->sumExpensesBefore($monthlyCycle['start'], $today->copy()->startOfDay()),
         ];
     }
 
     /**
-     * Calculate the remaining inclusive days from today through the end of the month (minimum 1).
+     * Calculate the remaining inclusive days from today through the end of the active monthly cycle (minimum 1).
      */
-    public function getRemainingDaysInMonth(?CarbonInterface $referenceDate = null): int
+    public function getRemainingDaysInMonth(?CarbonInterface $referenceDate = null, int $cycleStartDay = 1): int
     {
         $today = ($referenceDate ? Carbon::instance($referenceDate) : Carbon::today())->startOfDay();
+        $monthlyCycle = $this->getMonthlyCycleRange($today, $cycleStartDay);
 
-        return max(1, $today->daysInMonth - $today->day + 1);
+        return max(1, (int) $today->diffInDays($monthlyCycle['end']->copy()->startOfDay()) + 1);
     }
 
     /**
@@ -191,6 +262,7 @@ class BudgetService
      * @return array{
      *     period_type: string,
      *     label: string,
+     *     period_range_label: string|null,
      *     limit: float,
      *     spent: float,
      *     remaining: float,
@@ -206,6 +278,7 @@ class BudgetService
         float $limit,
         float $spent,
         bool $isDynamic,
+        ?string $periodRangeLabel = null,
     ): array {
         $remaining = round($limit - $spent, 2);
         $overAmount = $spent > $limit ? round($spent - $limit, 2) : 0.0;
@@ -224,6 +297,7 @@ class BudgetService
         return [
             'period_type' => $periodType,
             'label' => self::PERIOD_LABELS[$periodType],
+            'period_range_label' => $periodRangeLabel,
             'limit' => round($limit, 2),
             'spent' => round($spent, 2),
             'remaining' => $remaining,
@@ -233,6 +307,29 @@ class BudgetService
             'status' => $status,
             'is_dynamic' => $isDynamic,
         ];
+    }
+
+    /**
+     * Clamp cycle start day between 1 and 31.
+     */
+    private function normalizeCycleStartDay(int $cycleStartDay): int
+    {
+        return max(1, min(31, $cycleStartDay));
+    }
+
+    /**
+     * Format a monthly cycle range into a concise Indonesian label.
+     */
+    private function formatCycleLabel(CarbonInterface $start, CarbonInterface $end): string
+    {
+        $startMonth = self::INDONESIAN_MONTHS[$start->month] ?? $start->format('M');
+        $endMonth = self::INDONESIAN_MONTHS[$end->month] ?? $end->format('M');
+
+        if ($start->year !== $end->year) {
+            return sprintf('%d %s %d – %d %s %d', $start->day, $startMonth, $start->year, $end->day, $endMonth, $end->year);
+        }
+
+        return sprintf('%d %s – %d %s', $start->day, $startMonth, $end->day, $endMonth);
     }
 
     /**
