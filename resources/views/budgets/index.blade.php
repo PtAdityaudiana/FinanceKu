@@ -1,0 +1,290 @@
+@extends('layouts.app')
+
+@section('title', 'Pengaturan Budget - ' . config('app.name', 'FinanceKu'))
+
+@php
+    $initialMonthly = old('monthly_amount', $monthlyBudget ? (string) (int) round((float) $monthlyBudget->amount) : '');
+    $initialWeekly = old('weekly_amount', $weeklyBudget ? (string) (int) round((float) $weeklyBudget->amount) : '');
+    $initialDaily = old('daily_amount', ($dailyBudget && ! $dailyBudget->is_dynamic) ? (string) (int) round((float) $dailyBudget->amount) : '');
+    $initialDynamic = old('is_dynamic_daily', $dailyBudget?->is_dynamic ? '1' : '0') === '1'
+        || old('is_dynamic_daily') === true;
+
+    $dynamicContext = $overview['dynamic_context'];
+@endphp
+
+@section('content')
+    <div
+        x-data="{
+            monthlyRaw: @js(preg_replace('/\D/', '', (string) $initialMonthly)),
+            monthlyFormatted: '',
+            weeklyRaw: @js(preg_replace('/\D/', '', (string) $initialWeekly)),
+            weeklyFormatted: '',
+            dailyRaw: @js(preg_replace('/\D/', '', (string) $initialDaily)),
+            dailyFormatted: '',
+            isDynamicDaily: {{ $initialDynamic ? 'true' : 'false' }},
+            spentBeforeToday: {{ (float) $dynamicContext['spent_before_today'] }},
+            remainingDays: {{ (int) $dynamicContext['remaining_days_in_month'] }},
+            submitting: false,
+
+            init() {
+                this.monthlyFormatted = this.formatThousands(this.monthlyRaw);
+                this.weeklyFormatted = this.formatThousands(this.weeklyRaw);
+                this.dailyFormatted = this.formatThousands(this.dailyRaw);
+            },
+
+            formatThousands(digits) {
+                const clean = String(digits || '').replace(/\D/g, '');
+                return clean ? clean.replace(/\B(?=(\d{3})+(?!\d))/g, '.') : '';
+            },
+
+            updateAmount(field, value) {
+                const digits = String(value).replace(/\D/g, '').replace(/^0+/, '');
+                this[`${field}Raw`] = digits;
+                this[`${field}Formatted`] = this.formatThousands(digits);
+            },
+
+            get dynamicDailyPreview() {
+                const monthly = Number(this.monthlyRaw || 0);
+                if (monthly <= 0) {
+                    return null;
+                }
+                const remainingBeforeToday = Math.max(0, monthly - this.spentBeforeToday);
+                return Math.round(remainingBeforeToday / Math.max(1, this.remainingDays));
+            }
+        }"
+        class="space-y-4"
+    >
+        <!-- Header -->
+        <header>
+            <p class="text-xs font-semibold tracking-wider text-emerald-600 uppercase">FinanceKu</p>
+            <h1 class="mt-0.5 text-xl font-bold tracking-tight text-slate-900">Pengaturan Budget</h1>
+            <p class="mt-0.5 text-xs text-slate-500">
+                Atur batas pengeluaran bulanan, mingguan, atau harian sesuai kebutuhan. Kosongkan periode yang tidak ingin diaktifkan.
+            </p>
+        </header>
+
+        @if ($errors->any())
+            <div class="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-700" role="alert">
+                {{ $errors->first() }}
+            </div>
+        @endif
+
+        <form
+            method="POST"
+            action="{{ route('budgets.store') }}"
+            @submit="submitting = true"
+            class="space-y-3.5"
+        >
+            @csrf
+            <input type="hidden" name="monthly_amount" :value="monthlyRaw">
+            <input type="hidden" name="weekly_amount" :value="weeklyRaw">
+            <input type="hidden" name="daily_amount" :value="isDynamicDaily ? '' : dailyRaw">
+            <input type="hidden" name="is_dynamic_daily" :value="isDynamicDaily ? '1' : '0'">
+
+            <!-- 1. Budget Bulanan -->
+            <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                <div class="flex items-center justify-between gap-2">
+                    <div>
+                        <h2 class="text-sm font-bold text-slate-900">Budget Bulanan</h2>
+                        <p class="text-[11px] text-slate-500">Batas total pengeluaran selama bulan ini</p>
+                    </div>
+                    @if ($monthlyBudget)
+                        <button
+                            type="submit"
+                            form="delete-budget-monthly"
+                            class="min-h-[36px] rounded-lg px-2.5 py-1 text-xs font-semibold text-rose-600 transition hover:bg-rose-50"
+                        >
+                            Hapus Batas
+                        </button>
+                    @endif
+                </div>
+
+                <div class="mt-3 rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 focus-within:border-emerald-500 focus-within:bg-white focus-within:ring-2 focus-within:ring-emerald-500/20">
+                    <label for="monthly-budget-input" class="sr-only">Nominal Budget Bulanan</label>
+                    <div class="flex items-baseline gap-2">
+                        <span class="text-base font-bold text-slate-400">Rp</span>
+                        <input
+                            id="monthly-budget-input"
+                            type="text"
+                            inputmode="numeric"
+                            autocomplete="off"
+                            :value="monthlyFormatted"
+                            @input="updateAmount('monthly', $event.target.value); $event.target.value = monthlyFormatted"
+                            placeholder="0"
+                            class="w-full bg-transparent text-2xl font-bold tracking-tight text-slate-900 placeholder:text-slate-300 focus:outline-none"
+                        >
+                    </div>
+                </div>
+
+                @if (isset($overview['items']['monthly']))
+                    @php $mItem = $overview['items']['monthly']; @endphp
+                    <p class="mt-2 text-xs text-slate-500">
+                        Terpakai bulan ini:
+                        <strong class="font-semibold text-slate-700">Rp {{ number_format($mItem['spent'], 0, ',', '.') }}</strong>
+                        ({{ $mItem['percentage'] }}%)
+                    </p>
+                @endif
+            </section>
+
+            <!-- 2. Budget Mingguan -->
+            <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                <div class="flex items-center justify-between gap-2">
+                    <div>
+                        <h2 class="text-sm font-bold text-slate-900">Budget Mingguan</h2>
+                        <p class="text-[11px] text-slate-500">Opsional — batas pengeluaran Senin s/d Minggu</p>
+                    </div>
+                    @if ($weeklyBudget)
+                        <button
+                            type="submit"
+                            form="delete-budget-weekly"
+                            class="min-h-[36px] rounded-lg px-2.5 py-1 text-xs font-semibold text-rose-600 transition hover:bg-rose-50"
+                        >
+                            Hapus Batas
+                        </button>
+                    @endif
+                </div>
+
+                <div class="mt-3 rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 focus-within:border-emerald-500 focus-within:bg-white focus-within:ring-2 focus-within:ring-emerald-500/20">
+                    <label for="weekly-budget-input" class="sr-only">Nominal Budget Mingguan</label>
+                    <div class="flex items-baseline gap-2">
+                        <span class="text-base font-bold text-slate-400">Rp</span>
+                        <input
+                            id="weekly-budget-input"
+                            type="text"
+                            inputmode="numeric"
+                            autocomplete="off"
+                            :value="weeklyFormatted"
+                            @input="updateAmount('weekly', $event.target.value); $event.target.value = weeklyFormatted"
+                            placeholder="0"
+                            class="w-full bg-transparent text-2xl font-bold tracking-tight text-slate-900 placeholder:text-slate-300 focus:outline-none"
+                        >
+                    </div>
+                </div>
+
+                @if (isset($overview['items']['weekly']))
+                    @php $wItem = $overview['items']['weekly']; @endphp
+                    <p class="mt-2 text-xs text-slate-500">
+                        Terpakai minggu ini:
+                        <strong class="font-semibold text-slate-700">Rp {{ number_format($wItem['spent'], 0, ',', '.') }}</strong>
+                        ({{ $wItem['percentage'] }}%)
+                    </p>
+                @endif
+            </section>
+
+            <!-- 3. Budget Harian & Mode Dinamis -->
+            <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                <div class="flex items-center justify-between gap-2">
+                    <div>
+                        <h2 class="text-sm font-bold text-slate-900">Budget Harian</h2>
+                        <p class="text-[11px] text-slate-500">Batas pengeluaran per hari (manual atau dinamis)</p>
+                    </div>
+                    @if ($dailyBudget)
+                        <button
+                            type="submit"
+                            form="delete-budget-daily"
+                            class="min-h-[36px] rounded-lg px-2.5 py-1 text-xs font-semibold text-rose-600 transition hover:bg-rose-50"
+                        >
+                            Hapus Batas
+                        </button>
+                    @endif
+                </div>
+
+                <!-- Toggle Switch Mode Budget Harian Dinamis -->
+                <div class="mt-3 flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3">
+                    <div class="min-w-0">
+                        <p class="text-xs font-semibold text-slate-800">Mode Budget Harian Dinamis</p>
+                        <p class="mt-0.5 text-[11px] text-slate-500">Otomatis membagi sisa budget bulanan ke sisa hari bulan ini</p>
+                    </div>
+                    <button
+                        type="button"
+                        role="switch"
+                        :aria-checked="isDynamicDaily.toString()"
+                        aria-label="Aktifkan Mode Budget Harian Dinamis"
+                        @click="isDynamicDaily = !isDynamicDaily"
+                        :class="isDynamicDaily ? 'bg-emerald-600' : 'bg-slate-300'"
+                        class="relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full transition-colors focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2 focus:outline-none"
+                    >
+                        <span
+                            :class="isDynamicDaily ? 'translate-x-6' : 'translate-x-1'"
+                            class="inline-block h-5 w-5 transform rounded-full bg-white shadow-sm transition-transform"
+                        ></span>
+                    </button>
+                </div>
+
+                <!-- Input Budget Harian Manual -->
+                <div
+                    :class="isDynamicDaily ? 'border-slate-200 bg-slate-100/80 opacity-60' : 'border-slate-200 bg-slate-50/70 focus-within:border-emerald-500 focus-within:bg-white focus-within:ring-2 focus-within:ring-emerald-500/20'"
+                    class="mt-3 rounded-xl border px-3.5 py-2.5 transition"
+                >
+                    <label for="daily-budget-input" class="block text-[11px] font-medium text-slate-500">
+                        Batas Harian Manual
+                    </label>
+                    <div class="mt-0.5 flex items-baseline gap-2">
+                        <span class="text-base font-bold text-slate-400">Rp</span>
+                        <input
+                            id="daily-budget-input"
+                            type="text"
+                            inputmode="numeric"
+                            autocomplete="off"
+                            :disabled="isDynamicDaily"
+                            :value="dailyFormatted"
+                            @input="updateAmount('daily', $event.target.value); $event.target.value = dailyFormatted"
+                            placeholder="0"
+                            class="w-full bg-transparent text-2xl font-bold tracking-tight text-slate-900 placeholder:text-slate-300 focus:outline-none disabled:cursor-not-allowed"
+                        >
+                    </div>
+                </div>
+
+                <!-- Pratinjau Otomatis Mode Dinamis -->
+                <div
+                    x-show="isDynamicDaily"
+                    x-transition
+                    x-cloak
+                    class="mt-3 rounded-xl border border-emerald-200 bg-emerald-50/70 px-3.5 py-3 text-xs text-emerald-900"
+                >
+                    <template x-if="dynamicDailyPreview !== null">
+                        <div>
+                            <p class="font-semibold">
+                                Pratinjau jatah hari ini:
+                                <span class="text-emerald-700" x-text="'Rp ' + formatThousands(dynamicDailyPreview)"></span>
+                            </p>
+                            <p class="mt-1 text-[11px] text-emerald-700/90">
+                                Dihitung dari sisa budget bulanan sebelum hari ini dibagi
+                                <span class="font-semibold" x-text="remainingDays"></span> hari tersisa di bulan ini.
+                            </p>
+                        </div>
+                    </template>
+                    <template x-if="dynamicDailyPreview === null">
+                        <p class="font-medium text-amber-800">
+                            Isi <strong>Budget Bulanan</strong> di atas terlebih dahulu agar jatah harian dinamis dapat dihitung otomatis.
+                        </p>
+                    </template>
+                </div>
+            </section>
+
+            <!-- Tombol Simpan -->
+            <button
+                type="submit"
+                :disabled="submitting"
+                class="flex min-h-[48px] w-full items-center justify-center rounded-2xl bg-emerald-600 px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700 focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+            >
+                <span x-show="!submitting">Simpan Pengaturan Budget</span>
+                <span x-show="submitting" x-cloak>Menyimpan...</span>
+            </button>
+        </form>
+
+        <!-- Form Terpisah untuk Reset/Hapus Masing-Masing Periode -->
+        <form id="delete-budget-monthly" method="POST" action="{{ route('budgets.destroy', 'monthly') }}" class="hidden">
+            @csrf
+            @method('DELETE')
+        </form>
+        <form id="delete-budget-weekly" method="POST" action="{{ route('budgets.destroy', 'weekly') }}" class="hidden">
+            @csrf
+            @method('DELETE')
+        </form>
+        <form id="delete-budget-daily" method="POST" action="{{ route('budgets.destroy', 'daily') }}" class="hidden">
+            @csrf
+            @method('DELETE')
+        </form>
+    </div>
+@endsection

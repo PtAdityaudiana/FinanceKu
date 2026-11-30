@@ -15,6 +15,10 @@
         1 => 'Jan', 2 => 'Feb', 3 => 'Mar', 4 => 'Apr', 5 => 'Mei', 6 => 'Jun',
         7 => 'Jul', 8 => 'Agu', 9 => 'Sep', 10 => 'Okt', 11 => 'Nov', 12 => 'Des',
     ];
+
+    $budgetItems = $budgetOverview['items'];
+    $exceededAlerts = $budgetOverview['exceeded_alerts'];
+    $firstBudgetTab = array_key_first($budgetItems) ?? 'daily';
 @endphp
 
 @section('content')
@@ -51,6 +55,30 @@
             </div>
         </header>
 
+        <!-- Banner Peringatan Lembut Over-Budget -->
+        @if (count($exceededAlerts) > 0)
+            <div role="alert" class="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-rose-800 shadow-xs">
+                <div class="flex items-start justify-between gap-3">
+                    <div class="flex items-start gap-2.5">
+                        <svg class="mt-0.5 h-4 w-4 shrink-0 text-rose-600" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z" />
+                        </svg>
+                        <div class="space-y-1 text-xs font-medium">
+                            @foreach ($exceededAlerts as $alert)
+                                <p>{{ $alert }}</p>
+                            @endforeach
+                        </div>
+                    </div>
+                    <a
+                        href="{{ route('budgets.index') }}"
+                        class="shrink-0 text-xs font-semibold text-rose-700 underline underline-offset-2 hover:text-rose-900"
+                    >
+                        Atur
+                    </a>
+                </div>
+            </div>
+        @endif
+
         <!-- Kartu Utama Sisa Uang -->
         <section class="rounded-3xl bg-gradient-to-br from-emerald-600 to-teal-700 p-5 text-white shadow-lg shadow-emerald-600/20">
             <p class="text-xs font-medium text-emerald-100">Total Sisa Uang</p>
@@ -71,6 +99,128 @@
                 </div>
             </div>
         </section>
+
+        <!-- Kartu Sisa Budget Aktif -->
+        @if (! $budgetOverview['has_any_budget'])
+            <section class="rounded-2xl border border-dashed border-slate-300 bg-white p-4 shadow-xs">
+                <div class="flex items-center justify-between gap-3">
+                    <div>
+                        <h2 class="text-sm font-bold text-slate-900">Target Budget Belum Diatur</h2>
+                        <p class="mt-0.5 text-xs text-slate-500">Pasang batas pengeluaran agar keuangan lebih terkontrol.</p>
+                    </div>
+                    <a
+                        href="{{ route('budgets.index') }}"
+                        class="inline-flex min-h-[40px] shrink-0 items-center justify-center rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-emerald-700"
+                    >
+                        Atur Budget Sekarang
+                    </a>
+                </div>
+            </section>
+        @else
+            <section
+                x-data="{ activeTab: @js($firstBudgetTab) }"
+                class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
+            >
+                <div class="flex items-center justify-between gap-2">
+                    <h2 class="text-sm font-bold text-slate-900">Sisa Budget Aktif</h2>
+                    <a
+                        href="{{ route('budgets.index') }}"
+                        class="text-xs font-semibold text-emerald-600 transition hover:text-emerald-700"
+                    >
+                        Atur
+                    </a>
+                </div>
+
+                @if (count($budgetItems) > 1)
+                    <div class="mt-3 grid gap-1.5 rounded-xl bg-slate-100 p-1" style="grid-template-columns: repeat({{ count($budgetItems) }}, minmax(0, 1fr));">
+                        @foreach ($budgetItems as $periodKey => $item)
+                            @php
+                                $dotClass = match ($item['status']) {
+                                    'exceeded' => 'bg-rose-500',
+                                    'warning' => 'bg-amber-500',
+                                    default => 'bg-emerald-500',
+                                };
+                            @endphp
+                            <button
+                                type="button"
+                                @click="activeTab = '{{ $periodKey }}'"
+                                :class="activeTab === '{{ $periodKey }}' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'"
+                                class="flex min-h-[36px] items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-semibold transition"
+                            >
+                                <span class="h-1.5 w-1.5 rounded-full {{ $dotClass }}"></span>
+                                <span>{{ $item['label'] }}</span>
+                            </button>
+                        @endforeach
+                    </div>
+                @endif
+
+                <div class="mt-3.5">
+                    @foreach ($budgetItems as $periodKey => $item)
+                        @php
+                            $barClass = match ($item['status']) {
+                                'exceeded' => 'bg-rose-500',
+                                'warning' => 'bg-amber-500',
+                                default => 'bg-emerald-500',
+                            };
+                            $textClass = match ($item['status']) {
+                                'exceeded' => 'text-rose-600',
+                                'warning' => 'text-amber-600',
+                                default => 'text-emerald-600',
+                            };
+                            $statusPillClass = match ($item['status']) {
+                                'exceeded' => 'bg-rose-50 text-rose-700',
+                                'warning' => 'bg-amber-50 text-amber-700',
+                                default => 'bg-emerald-50 text-emerald-700',
+                            };
+                            $statusLabel = match ($item['status']) {
+                                'exceeded' => 'Melebihi Batas',
+                                'warning' => 'Mendekati Batas',
+                                default => 'Aman',
+                            };
+                        @endphp
+                        <div x-show="activeTab === '{{ $periodKey }}'" class="space-y-2.5">
+                            <div class="flex items-start justify-between gap-2">
+                                <div>
+                                    <div class="flex items-center gap-1.5">
+                                        <span class="text-xs font-medium text-slate-500">
+                                            {{ $item['status'] === 'exceeded' ? 'Melebihi batas' : 'Sisa jatah' }} {{ strtolower($item['label']) }}
+                                        </span>
+                                        @if ($item['is_dynamic'])
+                                            <span class="rounded-full bg-teal-50 px-2 py-0.5 text-[10px] font-semibold text-teal-700">
+                                                Dinamis
+                                            </span>
+                                        @endif
+                                    </div>
+                                    <p class="mt-0.5 text-xl font-extrabold tracking-tight {{ $textClass }}">
+                                        @if ($item['status'] === 'exceeded')
+                                            -Rp {{ number_format($item['over_amount'], 0, ',', '.') }}
+                                        @else
+                                            Rp {{ number_format($item['remaining'], 0, ',', '.') }}
+                                        @endif
+                                    </p>
+                                </div>
+                                <span class="shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-semibold {{ $statusPillClass }}">
+                                    {{ $statusLabel }}
+                                </span>
+                            </div>
+
+                            <!-- Progress Bar -->
+                            <div class="h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
+                                <div
+                                    class="h-full rounded-full transition-all duration-300 {{ $barClass }}"
+                                    style="width: {{ $item['progress_percentage'] }}%"
+                                ></div>
+                            </div>
+
+                            <div class="flex items-center justify-between text-xs text-slate-500">
+                                <span>Terpakai <strong class="font-semibold text-slate-700">Rp {{ number_format($item['spent'], 0, ',', '.') }}</strong></span>
+                                <span>Batas <strong class="font-semibold text-slate-700">Rp {{ number_format($item['limit'], 0, ',', '.') }}</strong> ({{ $item['percentage'] }}%)</span>
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+            </section>
+        @endif
 
         <!-- Kartu Komparasi Hari Ini vs Kemarin -->
         <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">

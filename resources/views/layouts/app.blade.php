@@ -10,19 +10,33 @@
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
     <body class="min-h-screen bg-slate-50 text-slate-900 antialiased">
-        <div x-data class="mx-auto min-h-screen w-full max-w-md pb-24">
+        <div x-data class="mx-auto min-h-screen w-full max-w-md pb-32">
             <x-toast />
 
             <main class="px-4 pt-5">
                 @yield('content')
             </main>
 
-            <!-- Thumb-Friendly Bottom Navigation + Floating Action Button -->
+            <!-- Floating Action Button (+) -->
+            <div class="pointer-events-none fixed inset-x-0 bottom-20 z-30 mx-auto flex max-w-md justify-end px-4">
+                <button
+                    type="button"
+                    @click="$dispatch('open-quick-add')"
+                    aria-label="Catat transaksi baru"
+                    class="pointer-events-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-600 text-white shadow-lg shadow-emerald-600/35 ring-4 ring-slate-50 transition hover:bg-emerald-700 active:scale-95"
+                >
+                    <svg class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke-width="2.4" stroke="currentColor" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Thumb-Friendly Bottom Navigation -->
             <nav
                 aria-label="Navigasi utama"
-                class="fixed inset-x-0 bottom-0 z-30 mx-auto max-w-md border-t border-slate-200/80 bg-white/95 px-6 pt-1.5 pb-2 shadow-[0_-4px_20px_rgba(15,23,42,0.06)] backdrop-blur"
+                class="fixed inset-x-0 bottom-0 z-30 mx-auto max-w-md border-t border-slate-200/80 bg-white/95 px-4 pt-1.5 pb-2 shadow-[0_-4px_20px_rgba(15,23,42,0.06)] backdrop-blur"
             >
-                <div class="grid grid-cols-3 items-center">
+                <div class="grid grid-cols-3 items-center gap-1">
                     <a
                         href="{{ route('home') }}"
                         class="flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-xl text-xs font-medium transition {{ request()->routeIs('home') ? 'text-emerald-600' : 'text-slate-500 hover:text-slate-800' }}"
@@ -33,19 +47,6 @@
                         <span>Beranda</span>
                     </a>
 
-                    <div class="flex justify-center">
-                        <button
-                            type="button"
-                            @click="$dispatch('open-quick-add')"
-                            aria-label="Catat transaksi baru"
-                            class="-mt-7 flex h-14 w-14 items-center justify-center rounded-full bg-emerald-600 text-white shadow-lg shadow-emerald-600/30 ring-4 ring-slate-50 transition hover:bg-emerald-700 active:scale-95"
-                        >
-                            <svg class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke-width="2.4" stroke="currentColor" aria-hidden="true">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-                            </svg>
-                        </button>
-                    </div>
-
                     <a
                         href="{{ route('transactions.index') }}"
                         class="flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-xl text-xs font-medium transition {{ request()->routeIs('transactions.*') ? 'text-emerald-600' : 'text-slate-500 hover:text-slate-800' }}"
@@ -54,6 +55,17 @@
                             <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 12h16.5m-16.5 3.75h16.5M3.75 19.5h16.5M5.625 4.5h12.75a1.875 1.875 0 0 1 0 3.75H5.625a1.875 1.875 0 0 1 0-3.75Z" />
                         </svg>
                         <span>Riwayat</span>
+                    </a>
+
+                    <a
+                        href="{{ route('budgets.index') }}"
+                        class="flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-xl text-xs font-medium transition {{ request()->routeIs('budgets.*') ? 'text-emerald-600' : 'text-slate-500 hover:text-slate-800' }}"
+                    >
+                        <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke-width="1.9" stroke="currentColor" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6a7.5 7.5 0 1 0 7.5 7.5h-7.5V6Z" />
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 10.5H21A7.5 7.5 0 0 0 13.5 3v7.5Z" />
+                        </svg>
+                        <span>Budget</span>
                     </a>
                 </div>
             </nav>
