@@ -144,7 +144,7 @@
                         <button
                             type="submit"
                             form="delete-budget-monthly"
-                            class="min-h-[36px] rounded-lg px-2.5 py-1 text-xs font-semibold text-rose-600 transition hover:bg-rose-50"
+                            class="inline-flex min-h-[44px] items-center rounded-xl px-3 py-1.5 text-xs font-semibold text-rose-600 transition hover:bg-rose-50"
                         >
                             Hapus Batas
                         </button>
@@ -163,7 +163,7 @@
                             :value="monthlyFormatted"
                             @input="updateAmount('monthly', $event.target.value); $event.target.value = monthlyFormatted"
                             placeholder="0"
-                            class="w-full bg-transparent text-2xl font-bold tracking-tight text-slate-900 placeholder:text-slate-300 focus:outline-none"
+                            class="w-full bg-transparent text-2xl font-bold tracking-tight text-slate-900 tabular-nums placeholder:text-slate-300 focus:outline-none"
                         >
                     </div>
                 </div>
@@ -183,7 +183,7 @@
                         id="cycle-start-day"
                         name="cycle_start_day"
                         x-model.number="cycleStartDay"
-                        class="mt-2 block min-h-[42px] w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 focus:outline-none"
+                        class="mt-2 block min-h-[44px] w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 focus:outline-none"
                     >
                         @for ($day = 1; $day <= 31; $day++)
                             <option value="{{ $day }}" @selected($initialCycleStartDay === $day)>
@@ -198,7 +198,7 @@
 
                 @if (isset($overview['items']['monthly']))
                     @php $mItem = $overview['items']['monthly']; @endphp
-                    <p class="mt-2.5 text-xs text-slate-500">
+                    <p class="mt-2.5 text-xs text-slate-500 tabular-nums">
                         Terpakai siklus ini ({{ $mItem['period_range_label'] }}):
                         <strong class="font-semibold text-slate-700">Rp {{ number_format($mItem['spent'], 0, ',', '.') }}</strong>
                         ({{ $mItem['percentage'] }}%)
@@ -217,7 +217,7 @@
                         <button
                             type="submit"
                             form="delete-budget-weekly"
-                            class="min-h-[36px] rounded-lg px-2.5 py-1 text-xs font-semibold text-rose-600 transition hover:bg-rose-50"
+                            class="inline-flex min-h-[44px] items-center rounded-xl px-3 py-1.5 text-xs font-semibold text-rose-600 transition hover:bg-rose-50"
                         >
                             Hapus Batas
                         </button>
@@ -236,14 +236,14 @@
                             :value="weeklyFormatted"
                             @input="updateAmount('weekly', $event.target.value); $event.target.value = weeklyFormatted"
                             placeholder="0"
-                            class="w-full bg-transparent text-2xl font-bold tracking-tight text-slate-900 placeholder:text-slate-300 focus:outline-none"
+                            class="w-full bg-transparent text-2xl font-bold tracking-tight text-slate-900 tabular-nums placeholder:text-slate-300 focus:outline-none"
                         >
                     </div>
                 </div>
 
                 @if (isset($overview['items']['weekly']))
                     @php $wItem = $overview['items']['weekly']; @endphp
-                    <p class="mt-2 text-xs text-slate-500">
+                    <p class="mt-2 text-xs text-slate-500 tabular-nums">
                         Terpakai minggu ini:
                         <strong class="font-semibold text-slate-700">Rp {{ number_format($wItem['spent'], 0, ',', '.') }}</strong>
                         ({{ $wItem['percentage'] }}%)
@@ -262,7 +262,7 @@
                         <button
                             type="submit"
                             form="delete-budget-daily"
-                            class="min-h-[36px] rounded-lg px-2.5 py-1 text-xs font-semibold text-rose-600 transition hover:bg-rose-50"
+                            class="inline-flex min-h-[44px] items-center rounded-xl px-3 py-1.5 text-xs font-semibold text-rose-600 transition hover:bg-rose-50"
                         >
                             Hapus Batas
                         </button>
@@ -310,7 +310,7 @@
                             :value="dailyFormatted"
                             @input="updateAmount('daily', $event.target.value); $event.target.value = dailyFormatted"
                             placeholder="0"
-                            class="w-full bg-transparent text-2xl font-bold tracking-tight text-slate-900 placeholder:text-slate-300 focus:outline-none disabled:cursor-not-allowed"
+                            class="w-full bg-transparent text-2xl font-bold tracking-tight text-slate-900 tabular-nums placeholder:text-slate-300 focus:outline-none disabled:cursor-not-allowed"
                         >
                     </div>
                 </div>
@@ -324,7 +324,7 @@
                 >
                     <template x-if="dynamicDailyPreview !== null">
                         <div>
-                            <p class="font-semibold">
+                            <p class="font-semibold tabular-nums">
                                 Pratinjau jatah hari ini:
                                 <span class="text-emerald-700" x-text="'Rp ' + formatThousands(dynamicDailyPreview)"></span>
                             </p>

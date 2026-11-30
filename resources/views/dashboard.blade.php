@@ -33,7 +33,7 @@
             <div class="flex shrink-0 items-center gap-2">
                 <div
                     title="Streak pencatatan harian"
-                    class="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold {{ $visibleStreak > 0 ? 'border-amber-200 bg-amber-50 text-amber-700' : 'border-slate-200 bg-white text-slate-500' }}"
+                    class="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border px-3.5 text-xs font-bold tabular-nums {{ $visibleStreak > 0 ? 'border-amber-200 bg-amber-50 text-amber-700' : 'border-slate-200 bg-white text-slate-500' }}"
                 >
                     <span aria-hidden="true">🔥</span>
                     <span>{{ $visibleStreak }} Hari</span>
@@ -45,9 +45,9 @@
                         type="submit"
                         title="Keluar"
                         aria-label="Keluar dari akun"
-                        class="flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 transition hover:bg-slate-100 hover:text-slate-800"
+                        class="flex h-11 w-11 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 active:scale-95"
                     >
-                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
+                        <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0 0 13.5 3h-6a2.25 2.25 0 0 0-2.25 2.25v13.5A2.25 2.25 0 0 0 7.5 21h6a2.25 2.25 0 0 0 2.25-2.25V15m3 0 3-3m0 0-3-3m3 3H9" />
                         </svg>
                     </button>
@@ -58,12 +58,12 @@
         <!-- Banner Peringatan Lembut Over-Budget -->
         @if (count($exceededAlerts) > 0)
             <div role="alert" class="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-rose-800 shadow-xs">
-                <div class="flex items-start justify-between gap-3">
+                <div class="flex items-center justify-between gap-3">
                     <div class="flex items-start gap-2.5">
                         <svg class="mt-0.5 h-4 w-4 shrink-0 text-rose-600" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z" />
                         </svg>
-                        <div class="space-y-1 text-xs font-medium">
+                        <div class="space-y-1 text-xs font-medium tabular-nums">
                             @foreach ($exceededAlerts as $alert)
                                 <p>{{ $alert }}</p>
                             @endforeach
@@ -71,7 +71,7 @@
                     </div>
                     <a
                         href="{{ route('budgets.index') }}"
-                        class="shrink-0 text-xs font-semibold text-rose-700 underline underline-offset-2 hover:text-rose-900"
+                        class="inline-flex min-h-[44px] shrink-0 items-center px-1.5 text-xs font-semibold text-rose-700 underline underline-offset-2 hover:text-rose-900"
                     >
                         Atur
                     </a>
@@ -82,18 +82,18 @@
         <!-- Kartu Utama Sisa Uang -->
         <section class="rounded-3xl bg-gradient-to-br from-emerald-600 to-teal-700 p-5 text-white shadow-lg shadow-emerald-600/20">
             <p class="text-xs font-medium text-emerald-100">Total Sisa Uang</p>
-            <p class="mt-1 text-3xl font-extrabold tracking-tight">{{ $formattedNetBalance }}</p>
+            <p class="mt-1 text-3xl font-extrabold tracking-tight tabular-nums">{{ $formattedNetBalance }}</p>
 
             <div class="mt-5 grid grid-cols-2 gap-3 border-t border-white/15 pt-3.5">
                 <div>
                     <p class="text-[11px] font-medium text-emerald-100">Masuk Hari Ini</p>
-                    <p class="mt-0.5 text-sm font-bold text-white">
+                    <p class="mt-0.5 text-sm font-bold text-white tabular-nums">
                         +Rp {{ number_format($comparison['today_income'], 0, ',', '.') }}
                     </p>
                 </div>
                 <div class="border-l border-white/15 pl-3">
                     <p class="text-[11px] font-medium text-emerald-100">Keluar Hari Ini</p>
-                    <p class="mt-0.5 text-sm font-bold text-white">
+                    <p class="mt-0.5 text-sm font-bold text-white tabular-nums">
                         -Rp {{ number_format($comparison['today_expense'], 0, ',', '.') }}
                     </p>
                 </div>
@@ -110,7 +110,7 @@
                     </div>
                     <a
                         href="{{ route('budgets.index') }}"
-                        class="inline-flex min-h-[40px] shrink-0 items-center justify-center rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-emerald-700"
+                        class="inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-emerald-700"
                     >
                         Atur Budget Sekarang
                     </a>
@@ -125,14 +125,14 @@
                     <h2 class="text-sm font-bold text-slate-900">Sisa Budget Aktif</h2>
                     <a
                         href="{{ route('budgets.index') }}"
-                        class="text-xs font-semibold text-emerald-600 transition hover:text-emerald-700"
+                        class="inline-flex min-h-[44px] items-center px-1.5 text-xs font-semibold text-emerald-600 transition hover:text-emerald-700"
                     >
                         Atur
                     </a>
                 </div>
 
                 @if (count($budgetItems) > 1)
-                    <div class="mt-3 grid gap-1.5 rounded-xl bg-slate-100 p-1" style="grid-template-columns: repeat({{ count($budgetItems) }}, minmax(0, 1fr));">
+                    <div class="mt-2 grid gap-1.5 rounded-xl bg-slate-100 p-1" style="grid-template-columns: repeat({{ count($budgetItems) }}, minmax(0, 1fr));">
                         @foreach ($budgetItems as $periodKey => $item)
                             @php
                                 $dotClass = match ($item['status']) {
@@ -145,7 +145,7 @@
                                 type="button"
                                 @click="activeTab = '{{ $periodKey }}'"
                                 :class="activeTab === '{{ $periodKey }}' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'"
-                                class="flex min-h-[36px] items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-semibold transition"
+                                class="flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-semibold transition"
                             >
                                 <span class="h-1.5 w-1.5 rounded-full {{ $dotClass }}"></span>
                                 <span>{{ $item['label'] }}</span>
@@ -196,7 +196,7 @@
                                             </span>
                                         @endif
                                     </div>
-                                    <p class="mt-0.5 text-xl font-extrabold tracking-tight {{ $textClass }}">
+                                    <p class="mt-0.5 text-xl font-extrabold tracking-tight tabular-nums {{ $textClass }}">
                                         @if ($item['status'] === 'exceeded')
                                             -Rp {{ number_format($item['over_amount'], 0, ',', '.') }}
                                         @else
@@ -217,7 +217,7 @@
                                 ></div>
                             </div>
 
-                            <div class="flex items-center justify-between text-xs text-slate-500">
+                            <div class="flex items-center justify-between text-xs text-slate-500 tabular-nums">
                                 <span>Terpakai <strong class="font-semibold text-slate-700">Rp {{ number_format($item['spent'], 0, ',', '.') }}</strong></span>
                                 <span>Batas <strong class="font-semibold text-slate-700">Rp {{ number_format($item['limit'], 0, ',', '.') }}</strong> ({{ $item['percentage'] }}%)</span>
                             </div>
@@ -231,7 +231,7 @@
         <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
             <div class="flex items-center justify-between gap-2">
                 <h2 class="text-sm font-bold text-slate-900">Hari Ini vs Kemarin</h2>
-                <span class="rounded-full border px-2.5 py-0.5 text-[11px] font-semibold {{ $statusBadgeClasses }}">
+                <span class="rounded-full border px-2.5 py-0.5 text-[11px] font-semibold tabular-nums {{ $statusBadgeClasses }}">
                     {{ $comparison['expense_status_text'] }}
                 </span>
             </div>
@@ -239,19 +239,19 @@
             <div class="mt-3.5 grid grid-cols-2 gap-3">
                 <div class="rounded-xl bg-slate-50 p-3">
                     <p class="text-[11px] font-medium text-slate-500">Pengeluaran Hari Ini</p>
-                    <p class="mt-1 text-base font-bold {{ $comparison['expense_status'] === 'overspending' ? 'text-rose-600' : ($comparison['expense_status'] === 'saving' ? 'text-emerald-600' : 'text-slate-900') }}">
+                    <p class="mt-1 text-base font-bold tabular-nums {{ $comparison['expense_status'] === 'overspending' ? 'text-rose-600' : ($comparison['expense_status'] === 'saving' ? 'text-emerald-600' : 'text-slate-900') }}">
                         Rp {{ number_format($comparison['today_expense'], 0, ',', '.') }}
                     </p>
                 </div>
                 <div class="rounded-xl bg-slate-50 p-3">
                     <p class="text-[11px] font-medium text-slate-500">Pengeluaran Kemarin</p>
-                    <p class="mt-1 text-base font-bold text-slate-700">
+                    <p class="mt-1 text-base font-bold text-slate-700 tabular-nums">
                         Rp {{ number_format($comparison['yesterday_expense'], 0, ',', '.') }}
                     </p>
                 </div>
             </div>
 
-            <div class="mt-3 flex items-center justify-between border-t border-slate-100 pt-2.5 text-xs text-slate-500">
+            <div class="mt-3 flex items-center justify-between border-t border-slate-100 pt-2.5 text-xs text-slate-500 tabular-nums">
                 <span>Pemasukan Hari Ini: <strong class="font-semibold text-emerald-600">Rp {{ number_format($comparison['today_income'], 0, ',', '.') }}</strong></span>
                 <span>Kemarin: <strong class="font-semibold text-slate-700">Rp {{ number_format($comparison['yesterday_income'], 0, ',', '.') }}</strong></span>
             </div>
@@ -263,7 +263,7 @@
                 <h2 class="text-sm font-bold text-slate-900">Aktivitas Terakhir</h2>
                 <a
                     href="{{ route('transactions.index') }}"
-                    class="text-xs font-semibold text-emerald-600 transition hover:text-emerald-700"
+                    class="inline-flex min-h-[44px] items-center px-1.5 text-xs font-semibold text-emerald-600 transition hover:text-emerald-700"
                 >
                     Lihat Semua
                 </a>
@@ -311,7 +311,7 @@
                                 </div>
                             </div>
 
-                            <p class="shrink-0 text-sm font-bold {{ $isIncome ? 'text-emerald-600' : 'text-rose-600' }}">
+                            <p class="shrink-0 text-sm font-bold tabular-nums {{ $isIncome ? 'text-emerald-600' : 'text-rose-600' }}">
                                 {{ $isIncome ? '+' : '-' }}Rp {{ number_format((float) $transaction->amount, 0, ',', '.') }}
                             </p>
                         </div>

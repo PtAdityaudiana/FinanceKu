@@ -17,6 +17,7 @@
             categoryId: {{ (int) old('category_id', $transaction->category_id) }},
             rawAmount: '{{ $initialDigits }}',
             formattedAmount: '',
+            submitting: false,
             categoriesMap: @js($categoriesById),
 
             init() {
@@ -49,7 +50,7 @@
             <a
                 href="{{ route('transactions.index') }}"
                 aria-label="Kembali ke riwayat"
-                class="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50"
+                class="flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50 active:scale-95"
             >
                 <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5" />
@@ -65,7 +66,12 @@
                 </div>
             @endif
 
-            <form method="POST" action="{{ route('transactions.update', $transaction) }}" class="space-y-4">
+            <form
+                method="POST"
+                action="{{ route('transactions.update', $transaction) }}"
+                @submit="submitting = true"
+                class="space-y-4"
+            >
                 @csrf
                 @method('PUT')
                 <input type="hidden" name="redirect_to" value="index">
@@ -104,7 +110,7 @@
                             :value="formattedAmount"
                             @input="onAmountInput($event.target.value); $event.target.value = formattedAmount"
                             placeholder="0"
-                            class="w-full bg-transparent text-3xl font-bold tracking-tight text-slate-900 placeholder:text-slate-300 focus:outline-none"
+                            class="w-full bg-transparent text-3xl font-bold tracking-tight text-slate-900 tabular-nums placeholder:text-slate-300 focus:outline-none"
                         >
                     </div>
                 </div>
@@ -158,9 +164,11 @@
 
                 <button
                     type="submit"
-                    class="flex min-h-[48px] w-full items-center justify-center rounded-2xl bg-emerald-600 px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700"
+                    :disabled="submitting"
+                    class="flex min-h-[48px] w-full items-center justify-center rounded-2xl bg-emerald-600 px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                    Simpan Perubahan
+                    <span x-show="!submitting">Simpan Perubahan</span>
+                    <span x-show="submitting" x-cloak>Menyimpan...</span>
                 </button>
             </form>
         </div>

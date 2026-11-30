@@ -2,23 +2,33 @@
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
     <head>
         <meta charset="utf-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
         <meta name="csrf-token" content="{{ csrf_token() }}">
+        <meta name="theme-color" content="#059669">
+        <meta name="mobile-web-app-capable" content="yes">
+        <meta name="apple-mobile-web-app-capable" content="yes">
+        <meta name="apple-mobile-web-app-status-bar-style" content="default">
+        <meta name="apple-mobile-web-app-title" content="FinanceKu">
+
+        <link rel="manifest" href="/manifest.json">
+        <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon-180x180.png">
+        <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192x192.png">
 
         <title>@yield('title', config('app.name', 'FinanceKu'))</title>
 
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
     <body class="min-h-screen bg-slate-50 text-slate-900 antialiased">
-        <div x-data class="mx-auto min-h-screen w-full max-w-md pb-32">
+        <div x-data class="mx-auto min-h-screen w-full max-w-md pb-[calc(8.5rem+env(safe-area-inset-bottom))]">
             <x-toast />
 
             <main class="px-4 pt-5">
+                <x-pwa-install-banner />
                 @yield('content')
             </main>
 
             <!-- Floating Action Button (+) -->
-            <div class="pointer-events-none fixed inset-x-0 bottom-20 z-30 mx-auto flex max-w-md justify-end px-4">
+            <div class="pointer-events-none fixed inset-x-0 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-30 mx-auto flex max-w-md justify-end px-4">
                 <button
                     type="button"
                     @click="$dispatch('open-quick-add')"
@@ -31,12 +41,12 @@
                 </button>
             </div>
 
-            <!-- Thumb-Friendly Bottom Navigation (Max 4 Items) -->
+            <!-- Thumb-Friendly Bottom Navigation (Max 4 Items + Safe Area) -->
             <nav
                 aria-label="Navigasi utama"
-                class="fixed inset-x-0 bottom-0 z-30 mx-auto max-w-md border-t border-slate-200/80 bg-white/95 px-2 pt-1.5 pb-2 shadow-[0_-4px_20px_rgba(15,23,42,0.06)] backdrop-blur"
+                class="fixed inset-x-0 bottom-0 z-30 mx-auto max-w-md border-t border-slate-200/80 bg-white/95 px-2 pt-1.5 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_20px_rgba(15,23,42,0.06)] backdrop-blur"
             >
-                <div class="grid grid-cols-4 items-center gap-1">
+                <div class="grid grid-cols-4 items-center gap-1 pb-2">
                     <a
                         href="{{ route('home') }}"
                         class="flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-xl text-[11px] font-medium transition {{ request()->routeIs('home') ? 'text-emerald-600' : 'text-slate-500 hover:text-slate-800' }}"

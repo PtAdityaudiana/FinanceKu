@@ -148,7 +148,7 @@
         x-transition:leave="transition ease-in duration-200 transform"
         x-transition:leave-start="translate-y-0"
         x-transition:leave-end="translate-y-full"
-        class="relative z-10 max-h-[92vh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-white px-5 pt-3 pb-7 shadow-2xl"
+        class="relative z-10 max-h-[92vh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-white px-5 pt-3 pb-[calc(1.75rem+env(safe-area-inset-bottom))] shadow-2xl"
     >
         <!-- Handle Bar -->
         <div class="mx-auto mb-3 h-1.5 w-12 rounded-full bg-slate-200"></div>
@@ -166,7 +166,7 @@
                 type="button"
                 @click="close()"
                 aria-label="Tutup"
-                class="flex h-10 w-10 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
+                class="flex h-11 w-11 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
             >
                 <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
@@ -227,7 +227,7 @@
                         :value="formattedAmount"
                         @input="onAmountInput($event.target.value); $event.target.value = formattedAmount"
                         placeholder="0"
-                        class="w-full bg-transparent text-3xl font-bold tracking-tight text-slate-900 placeholder:text-slate-300 focus:outline-none"
+                        class="w-full bg-transparent text-3xl font-bold tracking-tight text-slate-900 tabular-nums placeholder:text-slate-300 focus:outline-none"
                     >
                 </div>
             </div>
@@ -279,7 +279,7 @@
                     <button
                         type="button"
                         @click="transactionDate = currentLocalDateTime()"
-                        class="text-xs font-semibold text-emerald-600 hover:text-emerald-700"
+                        class="inline-flex min-h-[44px] items-center px-1.5 text-xs font-semibold text-emerald-600 hover:text-emerald-700"
                     >
                         Sekarang
                     </button>

@@ -63,7 +63,7 @@
                     :class="preset === 'current_cycle'
                         ? 'border-emerald-500 bg-emerald-50 text-emerald-700 ring-1 ring-emerald-500/30'
                         : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100'"
-                    class="mb-2 min-h-[42px] w-full rounded-xl border px-3 py-2 text-xs font-semibold transition"
+                    class="mb-2 min-h-[44px] w-full rounded-xl border px-3 py-2 text-xs font-semibold transition"
                 >
                     Siklus Budget Aktif ({{ $customCycleLabel }})
                 </button>
@@ -82,7 +82,7 @@
                         :class="preset === '{{ $key }}'
                             ? 'border-emerald-500 bg-emerald-50 text-emerald-700 ring-1 ring-emerald-500/30'
                             : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100'"
-                        class="min-h-[42px] rounded-xl border px-3 py-2 text-xs font-semibold transition"
+                        class="min-h-[44px] rounded-xl border px-3 py-2 text-xs font-semibold transition"
                     >
                         {{ $label }}
                     </button>
@@ -143,13 +143,13 @@
             <div class="mt-3 grid grid-cols-2 gap-2.5">
                 <div class="rounded-xl bg-emerald-50/70 p-3">
                     <p class="text-[11px] font-medium text-emerald-700">Total Masuk</p>
-                    <p class="mt-0.5 text-base font-bold text-emerald-700">
+                    <p class="mt-0.5 text-base font-bold text-emerald-700 tabular-nums">
                         +Rp {{ number_format($summary['total_income'], 0, ',', '.') }}
                     </p>
                 </div>
                 <div class="rounded-xl bg-rose-50/70 p-3">
                     <p class="text-[11px] font-medium text-rose-700">Total Keluar</p>
-                    <p class="mt-0.5 text-base font-bold text-rose-700">
+                    <p class="mt-0.5 text-base font-bold text-rose-700 tabular-nums">
                         -Rp {{ number_format($summary['total_expense'], 0, ',', '.') }}
                     </p>
                 </div>
@@ -157,13 +157,13 @@
 
             <div class="mt-2.5 flex items-center justify-between rounded-xl bg-slate-50 px-3.5 py-2.5">
                 <span class="text-xs font-medium text-slate-600">Saldo Bersih Periode</span>
-                <span class="text-sm font-extrabold {{ $summary['net_cashflow'] < 0 ? 'text-rose-600' : 'text-slate-900' }}">
+                <span class="text-sm font-extrabold tabular-nums {{ $summary['net_cashflow'] < 0 ? 'text-rose-600' : 'text-slate-900' }}">
                     {{ $netFormatted }}
                 </span>
             </div>
 
             @if ($budget['available'])
-                <div class="mt-2.5 rounded-xl border px-3 py-2 text-xs font-medium {{ $budgetCardClass }}">
+                <div class="mt-2.5 rounded-xl border px-3 py-2 text-xs font-medium tabular-nums {{ $budgetCardClass }}">
                     {{ $budget['status_text'] }}
                 </div>
             @endif
@@ -178,7 +178,7 @@
                                     {{ $categoryRow['category_name'] }}
                                     <span class="text-slate-400">({{ $categoryRow['transaction_count'] }}x)</span>
                                 </span>
-                                <span class="shrink-0 font-semibold text-slate-900">
+                                <span class="shrink-0 font-semibold text-slate-900 tabular-nums">
                                     Rp {{ number_format($categoryRow['total'], 0, ',', '.') }}
                                     <span class="text-slate-400">({{ number_format($categoryRow['percentage'], 1, ',', '.') }}%)</span>
                                 </span>
