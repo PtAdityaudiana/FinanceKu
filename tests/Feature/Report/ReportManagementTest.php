@@ -196,3 +196,37 @@ test('authenticated user can preview and download pdf, excel, and csv reports wi
         ->toContain('FinanceKu-Laporan-2026-11-01_sd_2026-11-30.pdf')
         ->and($pdfResponse->getContent())->toStartWith('%PDF-');
 });
+
+test('report budget comparison treats a single cross-month custom payday cycle as one month', function (): void {
+    $food = Category::factory()->expense()->create(['name' => 'Makan & Minum']);
+
+    Budget::factory()->create([
+        'period_type' => 'monthly',
+        'amount' => 1000000,
+        'is_dynamic' => false,
+        'cycle_start_day' => 29,
+        'start_date' => '2026-11-29',
+        'end_date' => '2026-12-28',
+    ]);
+
+    Transaction::factory()->create([
+        'category_id' => $food->id,
+        'type' => 'expense',
+        'amount' => 9800,
+        'transaction_date' => '2026-11-30 11:55:00',
+    ]);
+
+    $service = app(ReportService::class);
+
+    // Single custom cycle crossing Nov -> Des must be 1 month (Rp 1.000.000, NOT Rp 2.000.000)
+    $singleCycleReport = $service->generateReport('2026-11-29', '2026-12-28');
+    expect($singleCycleReport['budget_comparison']['label'])->toBe('Budget Bulanan')
+        ->and($singleCycleReport['budget_comparison']['limit'])->toBe(1000000.0)
+        ->and($singleCycleReport['budget_comparison']['difference'])->toBe(990200.0)
+        ->and($singleCycleReport['budget_comparison']['percentage'])->toBe(1.0);
+
+    // Two full custom cycles (29 Nov - 28 Jan) must count as 2 months (Rp 2.000.000)
+    $twoCyclesReport = $service->generateReport('2026-11-29', '2027-01-28');
+    expect($twoCyclesReport['budget_comparison']['label'])->toBe('Budget Bulanan (2 bulan)')
+        ->and($twoCyclesReport['budget_comparison']['limit'])->toBe(2000000.0);
+});

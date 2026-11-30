@@ -55,24 +55,26 @@
             }
             .summary-table {
                 width: 100%;
-                border-collapse: separate;
-                border-spacing: 6px 0;
-                margin: 0 -6px 10px -6px;
+                border-collapse: collapse;
+                margin-bottom: 12px;
                 page-break-inside: avoid;
             }
+            .summary-spacer {
+                width: 2%;
+            }
             .summary-card {
-                width: 33.33%;
+                width: 32%;
                 background-color: #f8fafc;
                 border: 1px solid #e2e8f0;
-                border-radius: 6px;
+                border-radius: 8px;
                 padding: 10px 12px;
                 vertical-align: top;
             }
             .summary-label {
-                font-size: 9px;
+                font-size: 8.5px;
                 color: #64748b;
                 text-transform: uppercase;
-                letter-spacing: 0.3px;
+                letter-spacing: 0.4px;
                 margin-bottom: 4px;
             }
             .summary-value {
@@ -89,34 +91,120 @@
             .text-neutral {
                 color: #0f172a;
             }
-            .budget-box {
-                width: 100%;
-                border-collapse: collapse;
-                margin-top: 8px;
+            .budget-card {
+                border: 1px solid #e2e8f0;
+                border-radius: 8px;
+                background-color: #f8fafc;
+                padding: 11px 14px;
                 margin-bottom: 14px;
                 page-break-inside: avoid;
             }
-            .budget-box td {
-                padding: 8px 12px;
-                border-radius: 6px;
-                font-size: 10px;
-                border: 1px solid #cbd5e1;
-                background-color: #f8fafc;
+            .budget-card-safe {
+                background-color: #f0fdf4;
+                border-color: #bbf7d0;
             }
-            .budget-safe td {
-                background-color: #ecfdf5;
-                border-color: #a7f3d0;
-                color: #065f46;
-            }
-            .budget-warning td {
+            .budget-card-warning {
                 background-color: #fffbeb;
                 border-color: #fde68a;
-                color: #92400e;
             }
-            .budget-exceeded td {
+            .budget-card-exceeded {
                 background-color: #fff1f2;
                 border-color: #fecdd3;
+            }
+            .budget-header-table {
+                width: 100%;
+                border-collapse: collapse;
+            }
+            .budget-header-table td {
+                vertical-align: top;
+                padding: 0;
+            }
+            .budget-eyebrow {
+                font-size: 8.5px;
+                font-weight: bold;
+                text-transform: uppercase;
+                letter-spacing: 0.4px;
+                color: #64748b;
+                margin: 0 0 3px 0;
+            }
+            .budget-headline {
+                font-size: 13px;
+                font-weight: bold;
+                color: #0f172a;
+                margin: 0;
+            }
+            .budget-headline-safe {
+                color: #047857;
+            }
+            .budget-headline-warning {
+                color: #b45309;
+            }
+            .budget-headline-exceeded {
+                color: #be123c;
+            }
+            .budget-pill {
+                display: inline-block;
+                padding: 3px 8px;
+                border-radius: 10px;
+                font-size: 8px;
+                font-weight: bold;
+                text-transform: uppercase;
+                letter-spacing: 0.3px;
+                background-color: #e2e8f0;
+                color: #475569;
+            }
+            .budget-pill-safe {
+                background-color: #dcfce7;
+                color: #065f46;
+            }
+            .budget-pill-warning {
+                background-color: #fef3c7;
+                color: #92400e;
+            }
+            .budget-pill-exceeded {
+                background-color: #ffe4e6;
                 color: #9f1239;
+            }
+            .progress-track {
+                width: 100%;
+                height: 7px;
+                background-color: #e2e8f0;
+                border-radius: 4px;
+                margin: 9px 0;
+                overflow: hidden;
+            }
+            .progress-fill {
+                height: 7px;
+                border-radius: 4px;
+                background-color: #10b981;
+            }
+            .progress-fill-warning {
+                background-color: #f59e0b;
+            }
+            .progress-fill-exceeded {
+                background-color: #e11d48;
+            }
+            .budget-metrics-table {
+                width: 100%;
+                border-collapse: collapse;
+                border-top: 1px solid #e2e8f0;
+                margin-top: 2px;
+            }
+            .budget-metrics-table td {
+                width: 33.33%;
+                padding-top: 7px;
+                vertical-align: top;
+            }
+            .budget-metric-label {
+                font-size: 8.5px;
+                color: #64748b;
+                margin: 0 0 2px 0;
+            }
+            .budget-metric-value {
+                font-size: 10.5px;
+                font-weight: bold;
+                color: #0f172a;
+                margin: 0;
             }
             .data-table {
                 width: 100%;
@@ -181,12 +269,37 @@
             $summary = $report['summary'];
             $budget = $report['budget_comparison'];
             $netFormatted = ($summary['net_cashflow'] < 0 ? '-' : '') . 'Rp ' . number_format(abs($summary['net_cashflow']), 0, ',', '.');
-            $budgetRowClass = match ($budget['status']) {
-                'safe' => 'budget-safe',
-                'warning' => 'budget-warning',
-                'exceeded' => 'budget-exceeded',
+
+            $budgetCardClass = match ($budget['status']) {
+                'safe' => 'budget-card-safe',
+                'warning' => 'budget-card-warning',
+                'exceeded' => 'budget-card-exceeded',
                 default => '',
             };
+            $budgetHeadlineClass = match ($budget['status']) {
+                'safe' => 'budget-headline-safe',
+                'warning' => 'budget-headline-warning',
+                'exceeded' => 'budget-headline-exceeded',
+                default => '',
+            };
+            $budgetPillClass = match ($budget['status']) {
+                'safe' => 'budget-pill-safe',
+                'warning' => 'budget-pill-warning',
+                'exceeded' => 'budget-pill-exceeded',
+                default => '',
+            };
+            $budgetPillLabel = match ($budget['status']) {
+                'safe' => 'Aman',
+                'warning' => 'Mendekati Batas',
+                'exceeded' => 'Melebihi Batas',
+                default => 'Belum Diatur',
+            };
+            $budgetBarClass = match ($budget['status']) {
+                'warning' => 'progress-fill-warning',
+                'exceeded' => 'progress-fill-exceeded',
+                default => '',
+            };
+            $budgetBarWidth = min(100, max(0, (float) $budget['percentage']));
         @endphp
 
         <!-- Header -->
@@ -211,10 +324,12 @@
                     <div class="summary-label">Total Pemasukan</div>
                     <p class="summary-value text-income">+Rp {{ number_format($summary['total_income'], 0, ',', '.') }}</p>
                 </td>
+                <td class="summary-spacer"></td>
                 <td class="summary-card">
                     <div class="summary-label">Total Pengeluaran</div>
                     <p class="summary-value text-expense">-Rp {{ number_format($summary['total_expense'], 0, ',', '.') }}</p>
                 </td>
+                <td class="summary-spacer"></td>
                 <td class="summary-card">
                     <div class="summary-label">Saldo Bersih Periode</div>
                     <p class="summary-value {{ $summary['net_cashflow'] < 0 ? 'text-expense' : 'text-neutral' }}">{{ $netFormatted }}</p>
@@ -222,17 +337,57 @@
             </tr>
         </table>
 
-        <!-- Status Perbandingan Budget -->
-        <table class="budget-box {{ $budgetRowClass }}">
-            <tr>
-                <td>
-                    <strong>Status Budget:</strong> {{ $budget['status_text'] }}
-                    @if ($budget['available'])
-                        (Terpakai Rp {{ number_format($budget['spent'], 0, ',', '.') }} dari Rp {{ number_format($budget['limit'], 0, ',', '.') }})
-                    @endif
-                </td>
-            </tr>
-        </table>
+        <!-- Kartu Status Budget -->
+        <div class="budget-card {{ $budgetCardClass }}">
+            <table class="budget-header-table">
+                <tr>
+                    <td style="width: 72%;">
+                        <p class="budget-eyebrow">
+                            Status Budget{{ $budget['available'] && $budget['label'] ? ' · ' . $budget['label'] : '' }}
+                        </p>
+                        @if ($budget['available'])
+                            <p class="budget-headline {{ $budgetHeadlineClass }}">
+                                @if ($budget['status'] === 'exceeded')
+                                    Melebihi Batas Rp {{ number_format(abs($budget['difference']), 0, ',', '.') }}
+                                @else
+                                    Sisa Rp {{ number_format($budget['difference'], 0, ',', '.') }}
+                                @endif
+                            </p>
+                        @else
+                            <p class="budget-headline" style="font-size: 11px; color: #475569;">
+                                Belum ada batas budget yang diatur
+                            </p>
+                        @endif
+                    </td>
+                    <td class="text-right" style="width: 28%;">
+                        <span class="budget-pill {{ $budgetPillClass }}">{{ $budgetPillLabel }}</span>
+                    </td>
+                </tr>
+            </table>
+
+            @if ($budget['available'])
+                <div class="progress-track">
+                    <div class="progress-fill {{ $budgetBarClass }}" style="width: {{ $budgetBarWidth }}%;"></div>
+                </div>
+
+                <table class="budget-metrics-table">
+                    <tr>
+                        <td>
+                            <p class="budget-metric-label">Terpakai</p>
+                            <p class="budget-metric-value">Rp {{ number_format($budget['spent'], 0, ',', '.') }}</p>
+                        </td>
+                        <td class="text-center">
+                            <p class="budget-metric-label">Batas Budget</p>
+                            <p class="budget-metric-value">Rp {{ number_format($budget['limit'], 0, ',', '.') }}</p>
+                        </td>
+                        <td class="text-right">
+                            <p class="budget-metric-label">Persentase Terpakai</p>
+                            <p class="budget-metric-value">{{ number_format($budget['percentage'], 1, ',', '.') }}%</p>
+                        </td>
+                    </tr>
+                </table>
+            @endif
+        </div>
 
         <!-- Tabel Ringkasan Pengeluaran per Kategori -->
         <div class="section-title">Ringkasan Pengeluaran per Kategori</div>

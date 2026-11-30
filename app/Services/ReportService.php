@@ -208,7 +208,8 @@ class ReportService
             $limit = (float) $weeklyBudget->amount;
             $label = 'Budget Mingguan';
         } elseif ($monthlyBudget !== null && (float) $monthlyBudget->amount > 0) {
-            $monthsCount = max(1, (($end->year - $start->year) * 12) + ($end->month - $start->month) + 1);
+            $cycleStartDay = (int) ($monthlyBudget->cycle_start_day ?? 1);
+            $monthsCount = $this->countMonthlyPeriods($start, $end, $cycleStartDay);
             $limit = round((float) $monthlyBudget->amount * $monthsCount, 2);
             $label = $monthsCount === 1
                 ? 'Budget Bulanan'
@@ -262,5 +263,27 @@ class ReportService
             'status' => $status,
             'status_text' => $statusText,
         ];
+    }
+
+    /**
+     * Count how many monthly budget periods a date range spans, respecting custom payday cycles.
+     */
+    private function countMonthlyPeriods(Carbon $start, Carbon $end, int $cycleStartDay): int
+    {
+        $firstCycle = $this->budgetService->getMonthlyCycleRange($start, $cycleStartDay);
+
+        if ($end->lte($firstCycle['end']) || $start->isSameMonth($end)) {
+            return 1;
+        }
+
+        $count = 1;
+        $cursor = $start->copy()->startOfDay();
+        $targetEnd = $end->copy()->startOfDay();
+
+        while ($cursor->copy()->addMonthsNoOverflow($count)->subDay()->lt($targetEnd)) {
+            $count++;
+        }
+
+        return $count;
     }
 }
