@@ -108,15 +108,15 @@
     >
         <!-- Header -->
         <header>
-            <p class="text-xs font-semibold tracking-wider text-emerald-600 uppercase">FinanceKu</p>
-            <h1 class="mt-0.5 text-xl font-bold tracking-tight text-slate-900">Pengaturan Budget</h1>
-            <p class="mt-0.5 text-xs text-slate-500">
+            <p class="text-xs font-semibold tracking-wider text-emerald-600 uppercase dark:text-emerald-400">FinanceKu</p>
+            <h1 class="mt-0.5 text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100">Pengaturan Budget</h1>
+            <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
                 Atur batas pengeluaran bulanan, mingguan, atau harian sesuai kebutuhan. Kosongkan periode yang tidak ingin diaktifkan.
             </p>
         </header>
 
         @if ($errors->any())
-            <div class="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-700" role="alert">
+            <div class="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/15 dark:text-rose-300" role="alert">
                 {{ $errors->first() }}
             </div>
         @endif
@@ -134,27 +134,27 @@
             <input type="hidden" name="is_dynamic_daily" :value="isDynamicDaily ? '1' : '0'">
 
             <!-- 1. Budget Bulanan -->
-            <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+            <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
                 <div class="flex items-center justify-between gap-2">
                     <div>
-                        <h2 class="text-sm font-bold text-slate-900">Budget Bulanan</h2>
-                        <p class="text-[11px] text-slate-500">Batas total pengeluaran per siklus bulanan</p>
+                        <h2 class="text-sm font-bold text-slate-900 dark:text-slate-100">Budget Bulanan</h2>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400">Batas total pengeluaran per siklus bulanan</p>
                     </div>
                     @if ($monthlyBudget)
                         <button
                             type="submit"
                             form="delete-budget-monthly"
-                            class="inline-flex min-h-[44px] items-center rounded-xl px-3 py-1.5 text-xs font-semibold text-rose-600 transition hover:bg-rose-50"
+                            class="inline-flex min-h-[44px] items-center rounded-xl px-3 py-1.5 text-xs font-semibold text-rose-600 transition hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-500/15"
                         >
                             Hapus Batas
                         </button>
                     @endif
                 </div>
 
-                <div class="mt-3 rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 focus-within:border-emerald-500 focus-within:bg-white focus-within:ring-2 focus-within:ring-emerald-500/20">
+                <div class="mt-3 rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 focus-within:border-emerald-500 focus-within:bg-white focus-within:ring-2 focus-within:ring-emerald-500/20 dark:border-slate-700 dark:bg-slate-800/70 dark:focus-within:bg-slate-800">
                     <label for="monthly-budget-input" class="sr-only">Nominal Budget Bulanan</label>
                     <div class="flex items-baseline gap-2">
-                        <span class="text-base font-bold text-slate-400">Rp</span>
+                        <span class="text-base font-bold text-slate-400 dark:text-slate-500">Rp</span>
                         <input
                             id="monthly-budget-input"
                             type="text"
@@ -163,19 +163,19 @@
                             :value="monthlyFormatted"
                             @input="updateAmount('monthly', $event.target.value); $event.target.value = monthlyFormatted"
                             placeholder="0"
-                            class="w-full bg-transparent text-2xl font-bold tracking-tight text-slate-900 tabular-nums placeholder:text-slate-300 focus:outline-none"
+                            class="w-full bg-transparent text-2xl font-bold tracking-tight text-slate-900 tabular-nums placeholder:text-slate-300 focus:outline-none dark:text-slate-100 dark:placeholder:text-slate-600"
                         >
                     </div>
                 </div>
 
                 <!-- Pilihan Tanggal Mulai Siklus Bulanan (Payday) -->
-                <div class="mt-3 rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-3">
+                <div class="mt-3 rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-3 dark:border-slate-700 dark:bg-slate-800/60">
                     <div class="flex items-center justify-between gap-2">
-                        <label for="cycle-start-day" class="text-xs font-semibold text-slate-700">
+                        <label for="cycle-start-day" class="text-xs font-semibold text-slate-700 dark:text-slate-200">
                             Mulai Siklus Setiap Tanggal
                         </label>
                         <span
-                            class="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700"
+                            class="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300"
                             x-text="cycleInfo.label"
                         ></span>
                     </div>
@@ -183,7 +183,7 @@
                         id="cycle-start-day"
                         name="cycle_start_day"
                         x-model.number="cycleStartDay"
-                        class="mt-2 block min-h-[44px] w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 focus:outline-none"
+                        class="mt-2 block min-h-[44px] w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                     >
                         @for ($day = 1; $day <= 31; $day++)
                             <option value="{{ $day }}" @selected($initialCycleStartDay === $day)>
@@ -191,43 +191,43 @@
                             </option>
                         @endfor
                     </select>
-                    <p class="mt-1.5 text-[11px] text-slate-500">
+                    <p class="mt-1.5 text-[11px] text-slate-500 dark:text-slate-400">
                         Cocok disesuaikan dengan tanggal gajian. Untuk bulan pendek, tanggal 29–31 otomatis mengikuti hari terakhir bulan.
                     </p>
                 </div>
 
                 @if (isset($overview['items']['monthly']))
                     @php $mItem = $overview['items']['monthly']; @endphp
-                    <p class="mt-2.5 text-xs text-slate-500 tabular-nums">
+                    <p class="mt-2.5 text-xs text-slate-500 tabular-nums dark:text-slate-400">
                         Terpakai siklus ini ({{ $mItem['period_range_label'] }}):
-                        <strong class="font-semibold text-slate-700">Rp {{ number_format($mItem['spent'], 0, ',', '.') }}</strong>
+                        <strong class="font-semibold text-slate-700 dark:text-slate-200">Rp {{ number_format($mItem['spent'], 0, ',', '.') }}</strong>
                         ({{ $mItem['percentage'] }}%)
                     </p>
                 @endif
             </section>
 
             <!-- 2. Budget Mingguan -->
-            <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+            <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
                 <div class="flex items-center justify-between gap-2">
                     <div>
-                        <h2 class="text-sm font-bold text-slate-900">Budget Mingguan</h2>
-                        <p class="text-[11px] text-slate-500">Opsional — batas pengeluaran Senin s/d Minggu</p>
+                        <h2 class="text-sm font-bold text-slate-900 dark:text-slate-100">Budget Mingguan</h2>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400">Opsional — batas pengeluaran Senin s/d Minggu</p>
                     </div>
                     @if ($weeklyBudget)
                         <button
                             type="submit"
                             form="delete-budget-weekly"
-                            class="inline-flex min-h-[44px] items-center rounded-xl px-3 py-1.5 text-xs font-semibold text-rose-600 transition hover:bg-rose-50"
+                            class="inline-flex min-h-[44px] items-center rounded-xl px-3 py-1.5 text-xs font-semibold text-rose-600 transition hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-500/15"
                         >
                             Hapus Batas
                         </button>
                     @endif
                 </div>
 
-                <div class="mt-3 rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 focus-within:border-emerald-500 focus-within:bg-white focus-within:ring-2 focus-within:ring-emerald-500/20">
+                <div class="mt-3 rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 focus-within:border-emerald-500 focus-within:bg-white focus-within:ring-2 focus-within:ring-emerald-500/20 dark:border-slate-700 dark:bg-slate-800/70 dark:focus-within:bg-slate-800">
                     <label for="weekly-budget-input" class="sr-only">Nominal Budget Mingguan</label>
                     <div class="flex items-baseline gap-2">
-                        <span class="text-base font-bold text-slate-400">Rp</span>
+                        <span class="text-base font-bold text-slate-400 dark:text-slate-500">Rp</span>
                         <input
                             id="weekly-budget-input"
                             type="text"
@@ -236,33 +236,33 @@
                             :value="weeklyFormatted"
                             @input="updateAmount('weekly', $event.target.value); $event.target.value = weeklyFormatted"
                             placeholder="0"
-                            class="w-full bg-transparent text-2xl font-bold tracking-tight text-slate-900 tabular-nums placeholder:text-slate-300 focus:outline-none"
+                            class="w-full bg-transparent text-2xl font-bold tracking-tight text-slate-900 tabular-nums placeholder:text-slate-300 focus:outline-none dark:text-slate-100 dark:placeholder:text-slate-600"
                         >
                     </div>
                 </div>
 
                 @if (isset($overview['items']['weekly']))
                     @php $wItem = $overview['items']['weekly']; @endphp
-                    <p class="mt-2 text-xs text-slate-500 tabular-nums">
+                    <p class="mt-2 text-xs text-slate-500 tabular-nums dark:text-slate-400">
                         Terpakai minggu ini:
-                        <strong class="font-semibold text-slate-700">Rp {{ number_format($wItem['spent'], 0, ',', '.') }}</strong>
+                        <strong class="font-semibold text-slate-700 dark:text-slate-200">Rp {{ number_format($wItem['spent'], 0, ',', '.') }}</strong>
                         ({{ $wItem['percentage'] }}%)
                     </p>
                 @endif
             </section>
 
             <!-- 3. Budget Harian & Mode Dinamis -->
-            <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+            <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
                 <div class="flex items-center justify-between gap-2">
                     <div>
-                        <h2 class="text-sm font-bold text-slate-900">Budget Harian</h2>
-                        <p class="text-[11px] text-slate-500">Batas pengeluaran per hari (manual atau dinamis)</p>
+                        <h2 class="text-sm font-bold text-slate-900 dark:text-slate-100">Budget Harian</h2>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400">Batas pengeluaran per hari (manual atau dinamis)</p>
                     </div>
                     @if ($dailyBudget)
                         <button
                             type="submit"
                             form="delete-budget-daily"
-                            class="inline-flex min-h-[44px] items-center rounded-xl px-3 py-1.5 text-xs font-semibold text-rose-600 transition hover:bg-rose-50"
+                            class="inline-flex min-h-[44px] items-center rounded-xl px-3 py-1.5 text-xs font-semibold text-rose-600 transition hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-500/15"
                         >
                             Hapus Batas
                         </button>
@@ -270,10 +270,10 @@
                 </div>
 
                 <!-- Toggle Switch Mode Budget Harian Dinamis -->
-                <div class="mt-3 flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3">
+                <div class="mt-3 flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3 dark:border-slate-700 dark:bg-slate-800/70">
                     <div class="min-w-0">
-                        <p class="text-xs font-semibold text-slate-800">Mode Budget Harian Dinamis</p>
-                        <p class="mt-0.5 text-[11px] text-slate-500">Otomatis membagi sisa budget bulanan ke sisa hari siklus aktif</p>
+                        <p class="text-xs font-semibold text-slate-800 dark:text-slate-200">Mode Budget Harian Dinamis</p>
+                        <p class="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">Otomatis membagi sisa budget bulanan ke sisa hari siklus aktif</p>
                     </div>
                     <button
                         type="button"
@@ -281,8 +281,8 @@
                         :aria-checked="isDynamicDaily.toString()"
                         aria-label="Aktifkan Mode Budget Harian Dinamis"
                         @click="isDynamicDaily = !isDynamicDaily"
-                        :class="isDynamicDaily ? 'bg-emerald-600' : 'bg-slate-300'"
-                        class="relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full transition-colors focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2 focus:outline-none"
+                        :class="isDynamicDaily ? 'bg-emerald-600' : 'bg-slate-300 dark:bg-slate-600'"
+                        class="relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full transition-colors focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2 focus:outline-none dark:focus:ring-offset-slate-900"
                     >
                         <span
                             :class="isDynamicDaily ? 'translate-x-6' : 'translate-x-1'"
@@ -293,14 +293,16 @@
 
                 <!-- Input Budget Harian Manual -->
                 <div
-                    :class="isDynamicDaily ? 'border-slate-200 bg-slate-100/80 opacity-60' : 'border-slate-200 bg-slate-50/70 focus-within:border-emerald-500 focus-within:bg-white focus-within:ring-2 focus-within:ring-emerald-500/20'"
+                    :class="isDynamicDaily
+                        ? 'border-slate-200 bg-slate-100/80 opacity-60 dark:border-slate-800 dark:bg-slate-800/40'
+                        : 'border-slate-200 bg-slate-50/70 focus-within:border-emerald-500 focus-within:bg-white focus-within:ring-2 focus-within:ring-emerald-500/20 dark:border-slate-700 dark:bg-slate-800/70 dark:focus-within:bg-slate-800'"
                     class="mt-3 rounded-xl border px-3.5 py-2.5 transition"
                 >
-                    <label for="daily-budget-input" class="block text-[11px] font-medium text-slate-500">
+                    <label for="daily-budget-input" class="block text-[11px] font-medium text-slate-500 dark:text-slate-400">
                         Batas Harian Manual
                     </label>
                     <div class="mt-0.5 flex items-baseline gap-2">
-                        <span class="text-base font-bold text-slate-400">Rp</span>
+                        <span class="text-base font-bold text-slate-400 dark:text-slate-500">Rp</span>
                         <input
                             id="daily-budget-input"
                             type="text"
@@ -310,7 +312,7 @@
                             :value="dailyFormatted"
                             @input="updateAmount('daily', $event.target.value); $event.target.value = dailyFormatted"
                             placeholder="0"
-                            class="w-full bg-transparent text-2xl font-bold tracking-tight text-slate-900 tabular-nums placeholder:text-slate-300 focus:outline-none disabled:cursor-not-allowed"
+                            class="w-full bg-transparent text-2xl font-bold tracking-tight text-slate-900 tabular-nums placeholder:text-slate-300 focus:outline-none disabled:cursor-not-allowed dark:text-slate-100 dark:placeholder:text-slate-600"
                         >
                     </div>
                 </div>
@@ -320,15 +322,15 @@
                     x-show="isDynamicDaily"
                     x-transition
                     x-cloak
-                    class="mt-3 rounded-xl border border-emerald-200 bg-emerald-50/70 px-3.5 py-3 text-xs text-emerald-900"
+                    class="mt-3 rounded-xl border border-emerald-200 bg-emerald-50/70 px-3.5 py-3 text-xs text-emerald-900 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-200"
                 >
                     <template x-if="dynamicDailyPreview !== null">
                         <div>
                             <p class="font-semibold tabular-nums">
                                 Pratinjau jatah hari ini:
-                                <span class="text-emerald-700" x-text="'Rp ' + formatThousands(dynamicDailyPreview)"></span>
+                                <span class="text-emerald-700 dark:text-emerald-300" x-text="'Rp ' + formatThousands(dynamicDailyPreview)"></span>
                             </p>
-                            <p class="mt-1 text-[11px] text-emerald-700/90">
+                            <p class="mt-1 text-[11px] text-emerald-700/90 dark:text-emerald-300/80">
                                 Siklus <span class="font-semibold" x-text="cycleInfo.label"></span>
                                 (<span class="font-semibold" x-text="cycleInfo.remainingDays"></span> hari tersisa).
                                 <span x-show="Number(cycleStartDay) !== Number(savedCycleStartDay)">
@@ -338,7 +340,7 @@
                         </div>
                     </template>
                     <template x-if="dynamicDailyPreview === null">
-                        <p class="font-medium text-amber-800">
+                        <p class="font-medium text-amber-800 dark:text-amber-300">
                             Isi <strong>Budget Bulanan</strong> di atas terlebih dahulu agar jatah harian dinamis dapat dihitung otomatis.
                         </p>
                     </template>
@@ -349,7 +351,7 @@
             <button
                 type="submit"
                 :disabled="submitting"
-                class="flex min-h-[48px] w-full items-center justify-center rounded-2xl bg-emerald-600 px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700 focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+                class="flex min-h-[48px] w-full items-center justify-center rounded-2xl bg-emerald-600 px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700 focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60 dark:focus:ring-offset-slate-950"
             >
                 <span x-show="!submitting">Simpan Pengaturan Budget</span>
                 <span x-show="submitting" x-cloak>Menyimpan...</span>

@@ -17,7 +17,7 @@
         role="status"
         class="pointer-events-none fixed inset-x-0 top-4 z-50 mx-auto max-w-md px-4"
     >
-        <div class="pointer-events-auto flex items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-sm font-medium shadow-lg {{ $isError ? 'border-rose-200 bg-rose-600 text-white' : 'border-emerald-200 bg-emerald-600 text-white' }}">
+        <div class="pointer-events-auto flex items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-sm font-medium shadow-lg {{ $isError ? 'border-rose-200 bg-rose-600 text-white dark:border-rose-500/40' : 'border-emerald-200 bg-emerald-600 text-white dark:border-emerald-500/40' }}">
             <div class="flex items-center gap-2.5">
                 @if ($isError)
                     <svg class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">

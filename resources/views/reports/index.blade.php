@@ -13,10 +13,10 @@
     ];
 
     $budgetCardClass = match ($budget['status']) {
-        'safe' => 'border-emerald-200 bg-emerald-50 text-emerald-800',
-        'warning' => 'border-amber-200 bg-amber-50 text-amber-800',
-        'exceeded' => 'border-rose-200 bg-rose-50 text-rose-800',
-        default => 'border-slate-200 bg-slate-50 text-slate-600',
+        'safe' => 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300',
+        'warning' => 'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-300',
+        'exceeded' => 'border-rose-200 bg-rose-50 text-rose-800 dark:border-rose-500/30 dark:bg-rose-500/15 dark:text-rose-300',
+        default => 'border-slate-200 bg-slate-50 text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300',
     };
 @endphp
 
@@ -41,28 +41,28 @@
     >
         <!-- Header -->
         <header>
-            <p class="text-xs font-semibold tracking-wider text-emerald-600 uppercase">FinanceKu</p>
-            <h1 class="mt-0.5 text-xl font-bold tracking-tight text-slate-900">Laporan &amp; Ekspor</h1>
-            <p class="mt-0.5 text-xs text-slate-500">Periode aktif: <strong class="font-semibold text-slate-700">{{ $report['period_label'] }}</strong></p>
+            <p class="text-xs font-semibold tracking-wider text-emerald-600 uppercase dark:text-emerald-400">FinanceKu</p>
+            <h1 class="mt-0.5 text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100">Laporan &amp; Ekspor</h1>
+            <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">Periode aktif: <strong class="font-semibold text-slate-700 dark:text-slate-200">{{ $report['period_label'] }}</strong></p>
         </header>
 
         @if ($errors->any())
-            <div class="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-700" role="alert">
+            <div class="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/15 dark:text-rose-300" role="alert">
                 {{ $errors->first() }}
             </div>
         @endif
 
         <!-- Filter Periode & Preset Cepat -->
-        <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-            <p class="mb-2.5 text-xs font-semibold text-slate-600">Pilih Periode Laporan</p>
+        <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+            <p class="mb-2.5 text-xs font-semibold text-slate-600 dark:text-slate-300">Pilih Periode Laporan</p>
 
             @if (! empty($customCycleLabel))
                 <button
                     type="button"
                     @click="applyPreset('current_cycle')"
                     :class="preset === 'current_cycle'
-                        ? 'border-emerald-500 bg-emerald-50 text-emerald-700 ring-1 ring-emerald-500/30'
-                        : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100'"
+                        ? 'border-emerald-500 bg-emerald-50 text-emerald-700 ring-1 ring-emerald-500/30 dark:border-emerald-400 dark:bg-emerald-500/15 dark:text-emerald-300'
+                        : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'"
                     class="mb-2 min-h-[44px] w-full rounded-xl border px-3 py-2 text-xs font-semibold transition"
                 >
                     Siklus Budget Aktif ({{ $customCycleLabel }})
@@ -80,8 +80,8 @@
                         type="button"
                         @click="applyPreset('{{ $key }}')"
                         :class="preset === '{{ $key }}'
-                            ? 'border-emerald-500 bg-emerald-50 text-emerald-700 ring-1 ring-emerald-500/30'
-                            : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100'"
+                            ? 'border-emerald-500 bg-emerald-50 text-emerald-700 ring-1 ring-emerald-500/30 dark:border-emerald-400 dark:bg-emerald-500/15 dark:text-emerald-300'
+                            : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'"
                         class="min-h-[44px] rounded-xl border px-3 py-2 text-xs font-semibold transition"
                     >
                         {{ $label }}
@@ -97,7 +97,7 @@
             >
                 <div class="grid grid-cols-2 gap-2.5">
                     <div>
-                        <label for="report-start-date" class="mb-1 block text-xs font-medium text-slate-600">Dari Tanggal</label>
+                        <label for="report-start-date" class="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">Dari Tanggal</label>
                         <input
                             id="report-start-date"
                             name="start_date"
@@ -105,11 +105,11 @@
                             x-model="startDate"
                             @change="preset = 'custom'"
                             required
-                            class="block min-h-[44px] w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 focus:outline-none"
+                            class="block min-h-[44px] w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                         >
                     </div>
                     <div>
-                        <label for="report-end-date" class="mb-1 block text-xs font-medium text-slate-600">Sampai Tanggal</label>
+                        <label for="report-end-date" class="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">Sampai Tanggal</label>
                         <input
                             id="report-end-date"
                             name="end_date"
@@ -117,14 +117,14 @@
                             x-model="endDate"
                             @change="preset = 'custom'"
                             required
-                            class="block min-h-[44px] w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 focus:outline-none"
+                            class="block min-h-[44px] w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                         >
                     </div>
                 </div>
 
                 <button
                     type="submit"
-                    class="flex min-h-[44px] w-full items-center justify-center rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-slate-800"
+                    class="flex min-h-[44px] w-full items-center justify-center rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white"
                 >
                     Tampilkan Pratinjau
                 </button>
@@ -132,32 +132,32 @@
         </section>
 
         <!-- Kartu Pratinjau Ringkasan -->
-        <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+        <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
             <div class="flex items-center justify-between gap-2">
-                <h2 class="text-sm font-bold text-slate-900">Ringkasan Periode</h2>
-                <span class="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-600">
+                <h2 class="text-sm font-bold text-slate-900 dark:text-slate-100">Ringkasan Periode</h2>
+                <span class="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
                     {{ $summary['transaction_count'] }} transaksi
                 </span>
             </div>
 
             <div class="mt-3 grid grid-cols-2 gap-2.5">
-                <div class="rounded-xl bg-emerald-50/70 p-3">
-                    <p class="text-[11px] font-medium text-emerald-700">Total Masuk</p>
-                    <p class="mt-0.5 text-base font-bold text-emerald-700 tabular-nums">
+                <div class="rounded-xl bg-emerald-50/70 p-3 dark:bg-emerald-500/15">
+                    <p class="text-[11px] font-medium text-emerald-700 dark:text-emerald-300">Total Masuk</p>
+                    <p class="mt-0.5 text-base font-bold text-emerald-700 tabular-nums dark:text-emerald-300">
                         +Rp {{ number_format($summary['total_income'], 0, ',', '.') }}
                     </p>
                 </div>
-                <div class="rounded-xl bg-rose-50/70 p-3">
-                    <p class="text-[11px] font-medium text-rose-700">Total Keluar</p>
-                    <p class="mt-0.5 text-base font-bold text-rose-700 tabular-nums">
+                <div class="rounded-xl bg-rose-50/70 p-3 dark:bg-rose-500/15">
+                    <p class="text-[11px] font-medium text-rose-700 dark:text-rose-300">Total Keluar</p>
+                    <p class="mt-0.5 text-base font-bold text-rose-700 tabular-nums dark:text-rose-300">
                         -Rp {{ number_format($summary['total_expense'], 0, ',', '.') }}
                     </p>
                 </div>
             </div>
 
-            <div class="mt-2.5 flex items-center justify-between rounded-xl bg-slate-50 px-3.5 py-2.5">
-                <span class="text-xs font-medium text-slate-600">Saldo Bersih Periode</span>
-                <span class="text-sm font-extrabold tabular-nums {{ $summary['net_cashflow'] < 0 ? 'text-rose-600' : 'text-slate-900' }}">
+            <div class="mt-2.5 flex items-center justify-between rounded-xl bg-slate-50 px-3.5 py-2.5 dark:bg-slate-800/70">
+                <span class="text-xs font-medium text-slate-600 dark:text-slate-300">Saldo Bersih Periode</span>
+                <span class="text-sm font-extrabold tabular-nums {{ $summary['net_cashflow'] < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-900 dark:text-slate-100' }}">
                     {{ $netFormatted }}
                 </span>
             </div>
@@ -169,18 +169,18 @@
             @endif
 
             @if (count($report['expense_by_category']) > 0)
-                <div class="mt-4 border-t border-slate-100 pt-3">
-                    <p class="mb-2 text-xs font-semibold text-slate-600">Pengeluaran per Kategori</p>
+                <div class="mt-4 border-t border-slate-100 pt-3 dark:border-slate-800">
+                    <p class="mb-2 text-xs font-semibold text-slate-600 dark:text-slate-300">Pengeluaran per Kategori</p>
                     <div class="space-y-2">
                         @foreach ($report['expense_by_category'] as $categoryRow)
                             <div class="flex items-center justify-between gap-2 text-xs">
-                                <span class="truncate text-slate-700">
+                                <span class="truncate text-slate-700 dark:text-slate-200">
                                     {{ $categoryRow['category_name'] }}
-                                    <span class="text-slate-400">({{ $categoryRow['transaction_count'] }}x)</span>
+                                    <span class="text-slate-400 dark:text-slate-500">({{ $categoryRow['transaction_count'] }}x)</span>
                                 </span>
-                                <span class="shrink-0 font-semibold text-slate-900 tabular-nums">
+                                <span class="shrink-0 font-semibold text-slate-900 tabular-nums dark:text-slate-100">
                                     Rp {{ number_format($categoryRow['total'], 0, ',', '.') }}
-                                    <span class="text-slate-400">({{ number_format($categoryRow['percentage'], 1, ',', '.') }}%)</span>
+                                    <span class="text-slate-400 dark:text-slate-500">({{ number_format($categoryRow['percentage'], 1, ',', '.') }}%)</span>
                                 </span>
                             </div>
                         @endforeach
@@ -190,13 +190,13 @@
         </section>
 
         <!-- Empty State atau 3 Tombol Unduh -->
-        <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-            <h2 class="text-sm font-bold text-slate-900">Unduh Laporan</h2>
+        <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+            <h2 class="text-sm font-bold text-slate-900 dark:text-slate-100">Unduh Laporan</h2>
 
             @if (! $hasTransactions)
-                <div class="mt-3 rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 py-4 text-center">
-                    <p class="text-sm font-semibold text-slate-700">Tidak ada transaksi pada periode ini</p>
-                    <p class="mt-1 text-xs text-slate-500">
+                <div class="mt-3 rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 py-4 text-center dark:border-slate-700 dark:bg-slate-800/50">
+                    <p class="text-sm font-semibold text-slate-700 dark:text-slate-200">Tidak ada transaksi pada periode ini</p>
+                    <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">
                         Pilih rentang tanggal lain atau catat transaksi baru terlebih dahulu sebelum mengunduh laporan.
                     </p>
                 </div>
@@ -205,27 +205,27 @@
                     <button
                         type="button"
                         disabled
-                        class="flex min-h-[48px] w-full cursor-not-allowed items-center justify-center gap-2 rounded-xl bg-slate-200 px-4 py-3 text-sm font-semibold text-slate-400"
+                        class="flex min-h-[48px] w-full cursor-not-allowed items-center justify-center gap-2 rounded-xl bg-slate-200 px-4 py-3 text-sm font-semibold text-slate-400 dark:bg-slate-800 dark:text-slate-600"
                     >
                         Unduh PDF
                     </button>
                     <button
                         type="button"
                         disabled
-                        class="flex min-h-[48px] w-full cursor-not-allowed items-center justify-center gap-2 rounded-xl bg-slate-200 px-4 py-3 text-sm font-semibold text-slate-400"
+                        class="flex min-h-[48px] w-full cursor-not-allowed items-center justify-center gap-2 rounded-xl bg-slate-200 px-4 py-3 text-sm font-semibold text-slate-400 dark:bg-slate-800 dark:text-slate-600"
                     >
                         Unduh Excel (.xlsx)
                     </button>
                     <button
                         type="button"
                         disabled
-                        class="flex min-h-[48px] w-full cursor-not-allowed items-center justify-center gap-2 rounded-xl bg-slate-200 px-4 py-3 text-sm font-semibold text-slate-400"
+                        class="flex min-h-[48px] w-full cursor-not-allowed items-center justify-center gap-2 rounded-xl bg-slate-200 px-4 py-3 text-sm font-semibold text-slate-400 dark:bg-slate-800 dark:text-slate-600"
                     >
                         Unduh CSV (.csv)
                     </button>
                 </div>
             @else
-                <p class="mt-0.5 text-xs text-slate-500">
+                <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
                     Pilih format file yang ingin disimpan untuk periode {{ $report['period_label'] }}.
                 </p>
 
@@ -252,7 +252,7 @@
 
                     <a
                         href="{{ route('reports.export.csv', $exportParams) }}"
-                        class="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-semibold text-slate-700 shadow-xs transition hover:bg-slate-50 active:scale-[0.99]"
+                        class="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-semibold text-slate-700 shadow-xs transition hover:bg-slate-50 active:scale-[0.99] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
                     >
                         <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke-width="1.9" stroke="currentColor" aria-hidden="true">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3" />

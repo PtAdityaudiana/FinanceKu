@@ -103,3 +103,30 @@ test('all application routes enforce single-user auth and disallow public regist
             ->and($route->gatherMiddleware())->toContain('auth');
     }
 });
+
+test('dark mode 2-mode toggle, anti-fouc init script, and dark styling are configured across views and assets', function (): void {
+    $cssContent = (string) file_get_contents(resource_path('css/app.css'));
+    expect($cssContent)
+        ->toContain('@custom-variant dark')
+        ->toContain('color-scheme: dark');
+
+    $offlineContent = (string) file_get_contents(public_path('offline.html'));
+    expect($offlineContent)
+        ->toContain('prefers-color-scheme: dark');
+
+    $this->get(route('login'))
+        ->assertOk()
+        ->assertSee('financeku_theme', false)
+        ->assertSee('$store.theme.toggle()', false)
+        ->assertSee('dark:bg-slate-950', false);
+
+    $user = User::factory()->create();
+
+    $this->actingAs($user)
+        ->get(route('home'))
+        ->assertOk()
+        ->assertSee('financeku_theme', false)
+        ->assertSee('$store.theme.toggle()', false)
+        ->assertSee('dark:bg-slate-950', false)
+        ->assertSee('dark:bg-slate-900', false);
+});

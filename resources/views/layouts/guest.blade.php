@@ -16,9 +16,10 @@
 
         <title>@yield('title', config('app.name', 'FinanceKu'))</title>
 
+        <x-theme-init />
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
-    <body class="min-h-screen bg-slate-50 text-slate-900 antialiased pb-[env(safe-area-inset-bottom)]">
+    <body class="min-h-screen bg-slate-50 pb-[env(safe-area-inset-bottom)] text-slate-900 antialiased transition-colors dark:bg-slate-950 dark:text-slate-100">
         <div class="mx-auto min-h-screen w-full max-w-md">
             @yield('content')
         </div>
