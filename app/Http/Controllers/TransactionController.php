@@ -61,6 +61,7 @@ class TransactionController extends Controller
         ];
 
         $query = Transaction::query()
+            ->forUser($request->user())
             ->with('category')
             ->when(
                 in_array($filters['type'], ['income', 'expense'], true),
@@ -86,7 +87,7 @@ class TransactionController extends Controller
 
         $categories = Category::query()
             ->orderBy('type')
-            ->orderBy('id')
+            ->ordered()
             ->get(['id', 'name', 'type', 'icon', 'color']);
 
         $hasActiveFilters = $filters['type'] !== 'all'
@@ -108,9 +109,14 @@ class TransactionController extends Controller
      */
     public function store(StoreTransactionRequest $request): RedirectResponse
     {
-        DB::transaction(function () use ($request): void {
-            Transaction::create($request->validated());
-            $this->summaryService->recordDailyActivity($request->user());
+        $user = $request->user();
+
+        DB::transaction(function () use ($request, $user): void {
+            Transaction::create([
+                ...$request->validated(),
+                'user_id' => $user->id,
+            ]);
+            $this->summaryService->recordDailyActivity($user);
         });
 
         return back()->with('success', 'Transaksi berhasil dicatat.');
@@ -119,10 +125,16 @@ class TransactionController extends Controller
     /**
      * Show the form for editing the specified transaction.
      */
-    public function edit(Transaction $transaction): View
+    public function edit(Request $request, Transaction $transaction): View
     {
+        abort_unless($transaction->user_id === $request->user()->id, 403);
+
         $categories = Category::query()
-            ->orderBy('id')
+            ->where(function ($query) use ($transaction): void {
+                $query->where('is_active', true)
+                    ->orWhere('id', $transaction->category_id);
+            })
+            ->ordered()
             ->get(['id', 'name', 'type', 'icon', 'color']);
 
         return view('transactions.edit', [
@@ -136,6 +148,8 @@ class TransactionController extends Controller
      */
     public function update(UpdateTransactionRequest $request, Transaction $transaction): RedirectResponse
     {
+        abort_unless($transaction->user_id === $request->user()->id, 403);
+
         $transaction->update($request->validated());
 
         if ($request->input('redirect_to') === 'index') {
@@ -150,8 +164,10 @@ class TransactionController extends Controller
     /**
      * Remove the specified transaction from storage.
      */
-    public function destroy(Transaction $transaction): RedirectResponse
+    public function destroy(Request $request, Transaction $transaction): RedirectResponse
     {
+        abort_unless($transaction->user_id === $request->user()->id, 403);
+
         $transaction->delete();
 
         return back()->with('success', 'Transaksi berhasil dihapus.');

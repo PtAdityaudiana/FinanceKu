@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Budget;
 use App\Models\Transaction;
+use App\Models\User;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
 
@@ -52,7 +53,7 @@ class BudgetService
     ];
 
     /**
-     * Build the full budget tracking overview for active periods.
+     * Build the full budget tracking overview for active periods of the given user.
      *
      * @return array{
      *     has_any_budget: bool,
@@ -81,11 +82,12 @@ class BudgetService
      *     }
      * }
      */
-    public function getBudgetOverview(?CarbonInterface $referenceDate = null): array
+    public function getBudgetOverview(User $user, ?CarbonInterface $referenceDate = null): array
     {
         $today = ($referenceDate ? Carbon::instance($referenceDate) : Carbon::today())->startOfDay();
 
         $budgets = Budget::query()
+            ->forUser($user)
             ->whereIn('period_type', ['daily', 'weekly', 'monthly'])
             ->get()
             ->keyBy('period_type');
@@ -96,7 +98,7 @@ class BudgetService
 
         $cycleStartDay = $this->normalizeCycleStartDay((int) ($monthlyBudget?->cycle_start_day ?? 1));
         $monthlyCycle = $this->getMonthlyCycleRange($today, $cycleStartDay);
-        $expenses = $this->getActivePeriodExpenses($today, $cycleStartDay);
+        $expenses = $this->getActivePeriodExpenses($user, $today, $cycleStartDay);
         $remainingDays = $this->getRemainingDaysInMonth($today, $cycleStartDay);
 
         $items = [];
@@ -218,16 +220,16 @@ class BudgetService
      *     month_before_today: float
      * }
      */
-    public function getActivePeriodExpenses(?CarbonInterface $referenceDate = null, int $cycleStartDay = 1): array
+    public function getActivePeriodExpenses(User $user, ?CarbonInterface $referenceDate = null, int $cycleStartDay = 1): array
     {
         $today = ($referenceDate ? Carbon::instance($referenceDate) : Carbon::today())->startOfDay();
         $monthlyCycle = $this->getMonthlyCycleRange($today, $cycleStartDay);
 
         return [
-            'today' => $this->sumExpensesBetween($today->copy()->startOfDay(), $today->copy()->endOfDay()),
-            'week' => $this->sumExpensesBetween($today->copy()->startOfWeek(), $today->copy()->endOfWeek()),
-            'month' => $this->sumExpensesBetween($monthlyCycle['start'], $monthlyCycle['end']),
-            'month_before_today' => $this->sumExpensesBefore($monthlyCycle['start'], $today->copy()->startOfDay()),
+            'today' => $this->sumExpensesBetween($user, $today->copy()->startOfDay(), $today->copy()->endOfDay()),
+            'week' => $this->sumExpensesBetween($user, $today->copy()->startOfWeek(), $today->copy()->endOfWeek()),
+            'month' => $this->sumExpensesBetween($user, $monthlyCycle['start'], $monthlyCycle['end']),
+            'month_before_today' => $this->sumExpensesBefore($user, $monthlyCycle['start'], $today->copy()->startOfDay()),
         ];
     }
 
@@ -333,22 +335,24 @@ class BudgetService
     }
 
     /**
-     * Sum expense transactions inclusively between two timestamps.
+     * Sum expense transactions inclusively between two timestamps for a specific user.
      */
-    private function sumExpensesBetween(CarbonInterface $start, CarbonInterface $end): float
+    private function sumExpensesBetween(User $user, CarbonInterface $start, CarbonInterface $end): float
     {
         return (float) Transaction::query()
+            ->forUser($user)
             ->where('type', 'expense')
             ->whereBetween('transaction_date', [$start, $end])
             ->sum('amount');
     }
 
     /**
-     * Sum expense transactions from $start (inclusive) up to $before (exclusive).
+     * Sum expense transactions from $start (inclusive) up to $before (exclusive) for a specific user.
      */
-    private function sumExpensesBefore(CarbonInterface $start, CarbonInterface $before): float
+    private function sumExpensesBefore(User $user, CarbonInterface $start, CarbonInterface $before): float
     {
         return (float) Transaction::query()
+            ->forUser($user)
             ->where('type', 'expense')
             ->where('transaction_date', '>=', $start)
             ->where('transaction_date', '<', $before)

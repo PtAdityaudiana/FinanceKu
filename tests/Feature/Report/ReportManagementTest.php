@@ -70,11 +70,13 @@ test('report service calculates totals, category breakdown, and budget compariso
     Carbon::setTestNow(Carbon::parse('2026-11-25 10:00:00'));
 
     try {
+        $user = User::factory()->create();
         $food = Category::factory()->expense()->create(['name' => 'Makan & Minum']);
         $transport = Category::factory()->expense()->create(['name' => 'Transportasi']);
         $salary = Category::factory()->income()->create(['name' => 'Gaji']);
 
         Budget::factory()->create([
+            'user_id' => $user->id,
             'period_type' => 'monthly',
             'amount' => 1000000,
             'is_dynamic' => false,
@@ -84,6 +86,7 @@ test('report service calculates totals, category breakdown, and budget compariso
 
         // Inside period
         Transaction::factory()->create([
+            'user_id' => $user->id,
             'category_id' => $salary->id,
             'type' => 'income',
             'amount' => 2000000,
@@ -91,6 +94,7 @@ test('report service calculates totals, category breakdown, and budget compariso
             'transaction_date' => '2026-11-01 09:00:00',
         ]);
         Transaction::factory()->create([
+            'user_id' => $user->id,
             'category_id' => $food->id,
             'type' => 'expense',
             'amount' => 300000,
@@ -98,6 +102,7 @@ test('report service calculates totals, category breakdown, and budget compariso
             'transaction_date' => '2026-11-05 12:00:00',
         ]);
         Transaction::factory()->create([
+            'user_id' => $user->id,
             'category_id' => $transport->id,
             'type' => 'expense',
             'amount' => 100000,
@@ -107,6 +112,7 @@ test('report service calculates totals, category breakdown, and budget compariso
 
         // Outside period (must be excluded)
         Transaction::factory()->create([
+            'user_id' => $user->id,
             'category_id' => $food->id,
             'type' => 'expense',
             'amount' => 500000,
@@ -114,7 +120,7 @@ test('report service calculates totals, category breakdown, and budget compariso
             'transaction_date' => '2026-10-15 12:00:00',
         ]);
 
-        $report = app(ReportService::class)->generateReport('2026-11-01', '2026-11-30');
+        $report = app(ReportService::class)->generateReport($user, '2026-11-01', '2026-11-30');
 
         expect($report['summary']['total_income'])->toBe(2000000.0)
             ->and($report['summary']['total_expense'])->toBe(400000.0)
@@ -146,11 +152,12 @@ test('report service calculates totals, category breakdown, and budget compariso
 });
 
 test('authenticated user can preview and download pdf, excel, and csv reports with dynamic filenames', function (): void {
-    $user = User::factory()->create(['name' => 'Admin FinanceKu']);
+    $user = User::factory()->create(['name' => 'Pengguna FinanceKu']);
     $food = Category::factory()->expense()->create(['name' => 'Makan & Minum']);
     $salary = Category::factory()->income()->create(['name' => 'Gaji']);
 
     Transaction::factory()->create([
+        'user_id' => $user->id,
         'category_id' => $salary->id,
         'type' => 'income',
         'amount' => 3000000,
@@ -158,6 +165,7 @@ test('authenticated user can preview and download pdf, excel, and csv reports wi
         'transaction_date' => '2026-11-01 09:00:00',
     ]);
     Transaction::factory()->create([
+        'user_id' => $user->id,
         'category_id' => $food->id,
         'type' => 'expense',
         'amount' => 50000,
@@ -198,9 +206,11 @@ test('authenticated user can preview and download pdf, excel, and csv reports wi
 });
 
 test('report budget comparison treats a single cross-month custom payday cycle as one month', function (): void {
+    $user = User::factory()->create();
     $food = Category::factory()->expense()->create(['name' => 'Makan & Minum']);
 
     Budget::factory()->create([
+        'user_id' => $user->id,
         'period_type' => 'monthly',
         'amount' => 1000000,
         'is_dynamic' => false,
@@ -210,6 +220,7 @@ test('report budget comparison treats a single cross-month custom payday cycle a
     ]);
 
     Transaction::factory()->create([
+        'user_id' => $user->id,
         'category_id' => $food->id,
         'type' => 'expense',
         'amount' => 9800,
@@ -219,14 +230,14 @@ test('report budget comparison treats a single cross-month custom payday cycle a
     $service = app(ReportService::class);
 
     // Single custom cycle crossing Nov -> Des must be 1 month (Rp 1.000.000, NOT Rp 2.000.000)
-    $singleCycleReport = $service->generateReport('2026-11-29', '2026-12-28');
+    $singleCycleReport = $service->generateReport($user, '2026-11-29', '2026-12-28');
     expect($singleCycleReport['budget_comparison']['label'])->toBe('Budget Bulanan')
         ->and($singleCycleReport['budget_comparison']['limit'])->toBe(1000000.0)
         ->and($singleCycleReport['budget_comparison']['difference'])->toBe(990200.0)
         ->and($singleCycleReport['budget_comparison']['percentage'])->toBe(1.0);
 
     // Two full custom cycles (29 Nov - 28 Jan) must count as 2 months (Rp 2.000.000)
-    $twoCyclesReport = $service->generateReport('2026-11-29', '2027-01-28');
+    $twoCyclesReport = $service->generateReport($user, '2026-11-29', '2027-01-28');
     expect($twoCyclesReport['budget_comparison']['label'])->toBe('Budget Bulanan (2 bulan)')
         ->and($twoCyclesReport['budget_comparison']['limit'])->toBe(2000000.0);
 });

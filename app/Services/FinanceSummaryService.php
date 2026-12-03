@@ -31,19 +31,20 @@ class FinanceSummaryService
     public function getDashboardSummary(User $user): array
     {
         return [
-            'net_balance' => $this->getNetBalance(),
-            'comparison' => $this->getDailyComparison(),
-            'recent_transactions' => $this->getRecentTransactions(),
+            'net_balance' => $this->getNetBalance($user),
+            'comparison' => $this->getDailyComparison($user),
+            'recent_transactions' => $this->getRecentTransactions($user),
             'visible_streak' => $this->getVisibleStreak($user),
         ];
     }
 
     /**
-     * Calculate total net balance: SUM(income) - SUM(expense) across all transactions.
+     * Calculate total net balance: SUM(income) - SUM(expense) across the user's transactions.
      */
-    public function getNetBalance(): float
+    public function getNetBalance(User $user): float
     {
         $totals = Transaction::query()
+            ->forUser($user)
             ->selectRaw("
                 COALESCE(SUM(CASE WHEN type = 'income' THEN amount ELSE 0 END), 0) as total_income,
                 COALESCE(SUM(CASE WHEN type = 'expense' THEN amount ELSE 0 END), 0) as total_expense
@@ -54,7 +55,7 @@ class FinanceSummaryService
     }
 
     /**
-     * Compare today's income and expense totals against yesterday.
+     * Compare today's income and expense totals against yesterday for the given user.
      *
      * @return array{
      *     today_income: float,
@@ -66,10 +67,10 @@ class FinanceSummaryService
      *     expense_status_text: string
      * }
      */
-    public function getDailyComparison(): array
+    public function getDailyComparison(User $user): array
     {
-        $today = $this->getTotalsForDate(Carbon::today());
-        $yesterday = $this->getTotalsForDate(Carbon::yesterday());
+        $today = $this->getTotalsForDate($user, Carbon::today());
+        $yesterday = $this->getTotalsForDate($user, Carbon::yesterday());
 
         $difference = $today['expense'] - $yesterday['expense'];
         $formattedAbsDiff = number_format(abs($difference), 0, ',', '.');
@@ -101,9 +102,10 @@ class FinanceSummaryService
      *
      * @return Collection<int, Transaction>
      */
-    public function getRecentTransactions(int $limit = 5): Collection
+    public function getRecentTransactions(User $user, int $limit = 5): Collection
     {
         return Transaction::query()
+            ->forUser($user)
             ->with('category')
             ->orderByDesc('transaction_date')
             ->orderByDesc('id')
@@ -158,9 +160,10 @@ class FinanceSummaryService
      *
      * @return array{income: float, expense: float}
      */
-    private function getTotalsForDate(CarbonInterface $date): array
+    private function getTotalsForDate(User $user, CarbonInterface $date): array
     {
         $totals = Transaction::query()
+            ->forUser($user)
             ->whereBetween('transaction_date', [
                 $date->copy()->startOfDay(),
                 $date->copy()->endOfDay(),

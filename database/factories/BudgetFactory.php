@@ -3,6 +3,7 @@
 namespace Database\Factories;
 
 use App\Models\Budget;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -18,6 +19,7 @@ class BudgetFactory extends Factory
     public function definition(): array
     {
         return [
+            'user_id' => User::factory(),
             'period_type' => 'monthly',
             'amount' => fake()->randomFloat(2, 500000, 5000000),
             'is_dynamic' => false,

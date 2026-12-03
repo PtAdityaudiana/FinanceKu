@@ -30,6 +30,7 @@ test('dashboard displays net balance, today summary, recent five transactions, a
         $expenseCategory = Category::factory()->expense()->create(['name' => 'Makan & Minum']);
 
         Transaction::factory()->create([
+            'user_id' => $user->id,
             'category_id' => $incomeCategory->id,
             'type' => 'income',
             'amount' => 1000000,
@@ -39,6 +40,7 @@ test('dashboard displays net balance, today summary, recent five transactions, a
 
         foreach (range(1, 5) as $index) {
             Transaction::factory()->create([
+                'user_id' => $user->id,
                 'category_id' => $expenseCategory->id,
                 'type' => 'expense',
                 'amount' => 20000,
@@ -70,6 +72,7 @@ test('dashboard formats negative net balance cleanly', function (): void {
     $expenseCategory = Category::factory()->expense()->create();
 
     Transaction::factory()->create([
+        'user_id' => $user->id,
         'category_id' => $expenseCategory->id,
         'type' => 'expense',
         'amount' => 50000,
@@ -92,12 +95,14 @@ test('dashboard shows saving, overspending, and equal daily expense comparison s
 
         // Yesterday expense: 50.000, Yesterday income: 200.000
         Transaction::factory()->create([
+            'user_id' => $user->id,
             'category_id' => $expenseCategory->id,
             'type' => 'expense',
             'amount' => 50000,
             'transaction_date' => '2026-11-21 12:00:00',
         ]);
         Transaction::factory()->create([
+            'user_id' => $user->id,
             'category_id' => $incomeCategory->id,
             'type' => 'income',
             'amount' => 200000,
@@ -106,6 +111,7 @@ test('dashboard shows saving, overspending, and equal daily expense comparison s
 
         // Case 1: Saving (today 35.000 < yesterday 50.000 => Lebih hemat Rp15.000 dari kemarin)
         $todayTx = Transaction::factory()->create([
+            'user_id' => $user->id,
             'category_id' => $expenseCategory->id,
             'type' => 'expense',
             'amount' => 35000,

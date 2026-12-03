@@ -39,7 +39,8 @@ class AppServiceProvider extends ServiceProvider
             $view->with(
                 'quickAddCategories',
                 Category::query()
-                    ->orderBy('id')
+                    ->active()
+                    ->ordered()
                     ->get(['id', 'name', 'type', 'icon', 'color']),
             );
         });

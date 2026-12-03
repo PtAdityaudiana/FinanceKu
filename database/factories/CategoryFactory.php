@@ -22,6 +22,8 @@ class CategoryFactory extends Factory
             'type' => fake()->randomElement(['income', 'expense']),
             'icon' => 'tag',
             'color' => 'bg-slate-100 text-slate-600',
+            'is_active' => true,
+            'sort_order' => 0,
         ];
     }
 
@@ -42,6 +44,16 @@ class CategoryFactory extends Factory
     {
         return $this->state(fn (array $attributes) => [
             'type' => 'income',
+        ]);
+    }
+
+    /**
+     * Indicate that the category is inactive.
+     */
+    public function inactive(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'is_active' => false,
         ]);
     }
 }

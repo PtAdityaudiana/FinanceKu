@@ -19,11 +19,12 @@ class DashboardController extends Controller
      */
     public function index(Request $request): View
     {
-        $summary = $this->summaryService->getDashboardSummary($request->user());
-        $budgetOverview = $this->budgetService->getBudgetOverview();
+        $user = $request->user();
+        $summary = $this->summaryService->getDashboardSummary($user);
+        $budgetOverview = $this->budgetService->getBudgetOverview($user);
 
         return view('dashboard', [
-            'user' => $request->user(),
+            'user' => $user,
             'netBalance' => $summary['net_balance'],
             'comparison' => $summary['comparison'],
             'recentTransactions' => $summary['recent_transactions'],

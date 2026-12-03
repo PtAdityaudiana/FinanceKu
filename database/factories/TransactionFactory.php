@@ -4,6 +4,7 @@ namespace Database\Factories;
 
 use App\Models\Category;
 use App\Models\Transaction;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -21,6 +22,7 @@ class TransactionFactory extends Factory
         $type = fake()->randomElement(['income', 'expense']);
 
         return [
+            'user_id' => User::factory(),
             'category_id' => Category::factory()->state(['type' => $type]),
             'type' => $type,
             'amount' => fake()->randomFloat(2, 5000, 500000),

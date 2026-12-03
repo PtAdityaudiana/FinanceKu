@@ -28,8 +28,9 @@ class ReportController extends Controller
      */
     public function index(ReportFilterRequest $request): View
     {
+        $user = $request->user();
         [$startDate, $endDate] = $request->dateRange();
-        $report = $this->reportService->generateReport($startDate, $endDate);
+        $report = $this->reportService->generateReport($user, $startDate, $endDate);
 
         $today = Carbon::today();
         $presets = [
@@ -47,7 +48,7 @@ class ReportController extends Controller
             ],
         ];
 
-        $monthlyBudget = Budget::where('period_type', 'monthly')->first();
+        $monthlyBudget = Budget::forUser($user)->where('period_type', 'monthly')->first();
         $customCycleLabel = null;
 
         if ($monthlyBudget !== null && (int) $monthlyBudget->cycle_start_day > 1) {
@@ -83,8 +84,9 @@ class ReportController extends Controller
      */
     public function exportPdf(ReportFilterRequest $request): Response|RedirectResponse
     {
+        $user = $request->user();
         [$startDate, $endDate] = $request->dateRange();
-        $report = $this->reportService->generateReport($startDate, $endDate);
+        $report = $this->reportService->generateReport($user, $startDate, $endDate);
 
         if ($report['summary']['transaction_count'] === 0) {
             return $this->redirectEmptyReport($startDate, $endDate);
@@ -94,7 +96,7 @@ class ReportController extends Controller
 
         return Pdf::loadView('reports.pdf', [
             'report' => $report,
-            'user' => $request->user(),
+            'user' => $user,
             'printedAt' => $this->reportService->formatIndonesianDate(Carbon::now()).' '.Carbon::now()->format('H:i'),
         ])
             ->setPaper('a4', 'portrait')
@@ -107,7 +109,7 @@ class ReportController extends Controller
     public function exportExcel(ReportFilterRequest $request): BinaryFileResponse|RedirectResponse
     {
         [$startDate, $endDate] = $request->dateRange();
-        $report = $this->reportService->generateReport($startDate, $endDate);
+        $report = $this->reportService->generateReport($request->user(), $startDate, $endDate);
 
         if ($report['summary']['transaction_count'] === 0) {
             return $this->redirectEmptyReport($startDate, $endDate);
@@ -128,7 +130,7 @@ class ReportController extends Controller
     public function exportCsv(ReportFilterRequest $request): BinaryFileResponse|RedirectResponse
     {
         [$startDate, $endDate] = $request->dateRange();
-        $report = $this->reportService->generateReport($startDate, $endDate);
+        $report = $this->reportService->generateReport($request->user(), $startDate, $endDate);
 
         if ($report['summary']['transaction_count'] === 0) {
             return $this->redirectEmptyReport($startDate, $endDate);

@@ -41,7 +41,9 @@ class StoreTransactionRequest extends FormRequest
                 'required',
                 'integer',
                 Rule::exists('categories', 'id')->where(
-                    fn ($query) => $query->where('type', $this->input('type')),
+                    fn ($query) => $query
+                        ->where('type', $this->input('type'))
+                        ->where('is_active', true),
                 ),
             ],
             'amount' => ['required', 'numeric', 'gt:0', 'max:9999999999999.99'],
@@ -61,7 +63,7 @@ class StoreTransactionRequest extends FormRequest
             'type.required' => 'Tipe transaksi wajib dipilih.',
             'type.in' => 'Tipe transaksi tidak valid.',
             'category_id.required' => 'Kategori wajib dipilih.',
-            'category_id.exists' => 'Kategori tidak cocok dengan tipe transaksi yang dipilih.',
+            'category_id.exists' => 'Kategori tidak cocok dengan tipe transaksi yang dipilih atau sedang nonaktif.',
             'amount.required' => 'Nominal transaksi wajib diisi.',
             'amount.numeric' => 'Nominal transaksi harus berupa angka.',
             'amount.gt' => 'Nominal transaksi harus lebih dari 0.',

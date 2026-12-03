@@ -64,6 +64,7 @@ test('authenticated user can store expense and income transactions', function ()
         ->assertSessionHas('success', 'Transaksi berhasil dicatat.');
 
     $this->assertDatabaseHas('transactions', [
+        'user_id' => $user->id,
         'category_id' => $expenseCategory->id,
         'type' => 'expense',
         'amount' => 25000.00,
@@ -71,6 +72,7 @@ test('authenticated user can store expense and income transactions', function ()
     ]);
 
     $this->assertDatabaseHas('transactions', [
+        'user_id' => $user->id,
         'category_id' => $incomeCategory->id,
         'type' => 'income',
         'amount' => 5000000.00,
@@ -105,6 +107,7 @@ test('transaction history groups transactions by date with daily subtotals', fun
         $incomeCategory = Category::factory()->income()->create(['name' => 'Gaji']);
 
         Transaction::factory()->create([
+            'user_id' => $user->id,
             'category_id' => $expenseCategory->id,
             'type' => 'expense',
             'amount' => 30000,
@@ -112,6 +115,7 @@ test('transaction history groups transactions by date with daily subtotals', fun
             'transaction_date' => '2026-11-22 07:30:00',
         ]);
         Transaction::factory()->create([
+            'user_id' => $user->id,
             'category_id' => $incomeCategory->id,
             'type' => 'income',
             'amount' => 150000,
@@ -119,6 +123,7 @@ test('transaction history groups transactions by date with daily subtotals', fun
             'transaction_date' => '2026-11-22 12:00:00',
         ]);
         Transaction::factory()->create([
+            'user_id' => $user->id,
             'category_id' => $expenseCategory->id,
             'type' => 'expense',
             'amount' => 45000,
@@ -126,6 +131,7 @@ test('transaction history groups transactions by date with daily subtotals', fun
             'transaction_date' => '2026-11-21 19:00:00',
         ]);
         Transaction::factory()->create([
+            'user_id' => $user->id,
             'category_id' => $expenseCategory->id,
             'type' => 'expense',
             'amount' => 120000,
@@ -153,6 +159,7 @@ test('transaction history supports type, category, and date range filters', func
     $salary = Category::factory()->income()->create(['name' => 'Gaji']);
 
     Transaction::factory()->create([
+        'user_id' => $user->id,
         'category_id' => $food->id,
         'type' => 'expense',
         'amount' => 25000,
@@ -160,6 +167,7 @@ test('transaction history supports type, category, and date range filters', func
         'transaction_date' => '2026-11-20 12:00:00',
     ]);
     Transaction::factory()->create([
+        'user_id' => $user->id,
         'category_id' => $transport->id,
         'type' => 'expense',
         'amount' => 15000,
@@ -167,6 +175,7 @@ test('transaction history supports type, category, and date range filters', func
         'transaction_date' => '2026-11-21 08:00:00',
     ]);
     Transaction::factory()->create([
+        'user_id' => $user->id,
         'category_id' => $salary->id,
         'type' => 'income',
         'amount' => 4000000,
@@ -205,6 +214,7 @@ test('authenticated user can view edit page and update a transaction', function 
     $newCategory = Category::factory()->income()->create(['name' => 'Bonus']);
 
     $transaction = Transaction::factory()->create([
+        'user_id' => $user->id,
         'category_id' => $oldCategory->id,
         'type' => 'expense',
         'amount' => 50000,
@@ -241,7 +251,9 @@ test('authenticated user can view edit page and update a transaction', function 
 
 test('authenticated user can delete a transaction', function (): void {
     $user = User::factory()->create();
-    $transaction = Transaction::factory()->create();
+    $transaction = Transaction::factory()->create([
+        'user_id' => $user->id,
+    ]);
 
     $this->actingAs($user)
         ->from(route('transactions.index'))

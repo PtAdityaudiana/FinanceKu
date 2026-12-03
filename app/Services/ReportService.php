@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Budget;
 use App\Models\Transaction;
+use App\Models\User;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Collection;
@@ -35,7 +36,7 @@ class ReportService
     ) {}
 
     /**
-     * Compile the complete financial report payload for a given date range.
+     * Compile the complete financial report payload for a given user and date range.
      *
      * @return array{
      *     start_date: Carbon,
@@ -67,6 +68,7 @@ class ReportService
      * }
      */
     public function generateReport(
+        User $user,
         CarbonInterface|string $startDate,
         CarbonInterface|string $endDate,
     ): array {
@@ -74,6 +76,7 @@ class ReportService
         $end = Carbon::parse($endDate)->endOfDay();
 
         $transactions = Transaction::query()
+            ->forUser($user)
             ->with('category')
             ->whereBetween('transaction_date', [$start, $end])
             ->orderBy('transaction_date')
@@ -85,7 +88,7 @@ class ReportService
         $netCashflow = round($totalIncome - $totalExpense, 2);
 
         $expenseByCategory = $this->buildExpenseByCategory($transactions, $totalExpense);
-        $budgetComparison = $this->buildBudgetComparison($start, $end, $totalExpense);
+        $budgetComparison = $this->buildBudgetComparison($user, $start, $end, $totalExpense);
 
         return [
             'start_date' => $start,
@@ -161,7 +164,7 @@ class ReportService
     }
 
     /**
-     * Compare total period expense against the most relevant active budget.
+     * Compare total period expense against the user's most relevant active budget.
      *
      * @return array{
      *     available: bool,
@@ -174,9 +177,10 @@ class ReportService
      *     status_text: string
      * }
      */
-    private function buildBudgetComparison(Carbon $start, Carbon $end, float $totalExpense): array
+    private function buildBudgetComparison(User $user, Carbon $start, Carbon $end, float $totalExpense): array
     {
         $budgets = Budget::query()
+            ->forUser($user)
             ->whereIn('period_type', ['daily', 'weekly', 'monthly'])
             ->get()
             ->keyBy('period_type');
@@ -192,7 +196,7 @@ class ReportService
         if ($periodDays === 1 && $dailyBudget !== null) {
             if ($dailyBudget->is_dynamic && $monthlyBudget !== null && (float) $monthlyBudget->amount > 0) {
                 $cycleStartDay = (int) ($monthlyBudget->cycle_start_day ?? 1);
-                $expensesForDay = $this->budgetService->getActivePeriodExpenses($start, $cycleStartDay);
+                $expensesForDay = $this->budgetService->getActivePeriodExpenses($user, $start, $cycleStartDay);
                 $remainingDays = $this->budgetService->getRemainingDaysInMonth($start, $cycleStartDay);
                 $limit = $this->budgetService->calculateDynamicDailyLimit(
                     monthlyBudgetAmount: (float) $monthlyBudget->amount,

@@ -44,7 +44,7 @@ test('user can save and update monthly, weekly, and manual daily budgets without
             ->assertRedirect(route('budgets.index'))
             ->assertSessionHas('success', 'Pengaturan budget berhasil disimpan.');
 
-        expect(Budget::count())->toBe(3);
+        expect(Budget::forUser($user)->count())->toBe(3);
 
         // Update existing values (updateOrCreate) and clear weekly
         $this->actingAs($user)
@@ -56,11 +56,11 @@ test('user can save and update monthly, weekly, and manual daily budgets without
             ])
             ->assertRedirect(route('budgets.index'));
 
-        expect(Budget::count())->toBe(2)
-            ->and(Budget::where('period_type', 'monthly')->first()->amount)->toBe('3500000.00')
-            ->and(Budget::where('period_type', 'daily')->first()->amount)->toBe('120000.00')
-            ->and(Budget::where('period_type', 'daily')->first()->is_dynamic)->toBeFalse()
-            ->and(Budget::where('period_type', 'weekly')->exists())->toBeFalse();
+        expect(Budget::forUser($user)->count())->toBe(2)
+            ->and(Budget::forUser($user)->where('period_type', 'monthly')->first()->amount)->toBe('3500000.00')
+            ->and(Budget::forUser($user)->where('period_type', 'daily')->first()->amount)->toBe('120000.00')
+            ->and(Budget::forUser($user)->where('period_type', 'daily')->first()->is_dynamic)->toBeFalse()
+            ->and(Budget::forUser($user)->where('period_type', 'weekly')->exists())->toBeFalse();
     } finally {
         Carbon::setTestNow();
     }
@@ -86,7 +86,7 @@ test('dynamic daily mode requires monthly budget and saves is_dynamic flag', fun
         ->assertRedirect(route('budgets.index'))
         ->assertSessionHas('success');
 
-    $daily = Budget::where('period_type', 'daily')->first();
+    $daily = Budget::forUser($user)->where('period_type', 'daily')->first();
 
     expect($daily)->not->toBeNull()
         ->and($daily->is_dynamic)->toBeTrue();
@@ -95,25 +95,25 @@ test('dynamic daily mode requires monthly budget and saves is_dynamic flag', fun
 test('user can delete individual budget periods and deleting monthly removes dynamic daily', function (): void {
     $user = User::factory()->create();
 
-    Budget::factory()->create(['period_type' => 'monthly', 'amount' => 3000000, 'is_dynamic' => false]);
-    Budget::factory()->create(['period_type' => 'weekly', 'amount' => 750000, 'is_dynamic' => false]);
-    Budget::factory()->create(['period_type' => 'daily', 'amount' => 0, 'is_dynamic' => true]);
+    Budget::factory()->create(['user_id' => $user->id, 'period_type' => 'monthly', 'amount' => 3000000, 'is_dynamic' => false]);
+    Budget::factory()->create(['user_id' => $user->id, 'period_type' => 'weekly', 'amount' => 750000, 'is_dynamic' => false]);
+    Budget::factory()->create(['user_id' => $user->id, 'period_type' => 'daily', 'amount' => 0, 'is_dynamic' => true]);
 
     $this->actingAs($user)
         ->delete(route('budgets.destroy', 'weekly'))
         ->assertRedirect(route('budgets.index'))
         ->assertSessionHas('success', 'Batas budget Mingguan berhasil dihapus.');
 
-    expect(Budget::where('period_type', 'weekly')->exists())->toBeFalse()
-        ->and(Budget::where('period_type', 'monthly')->exists())->toBeTrue()
-        ->and(Budget::where('period_type', 'daily')->exists())->toBeTrue();
+    expect(Budget::forUser($user)->where('period_type', 'weekly')->exists())->toBeFalse()
+        ->and(Budget::forUser($user)->where('period_type', 'monthly')->exists())->toBeTrue()
+        ->and(Budget::forUser($user)->where('period_type', 'daily')->exists())->toBeTrue();
 
     $this->actingAs($user)
         ->delete(route('budgets.destroy', 'monthly'))
         ->assertRedirect(route('budgets.index'))
         ->assertSessionHas('success', 'Batas budget Bulanan berhasil dihapus.');
 
-    expect(Budget::count())->toBe(0);
+    expect(Budget::forUser($user)->count())->toBe(0);
 });
 
 test('budget service calculates dynamic daily budget accurately and tracks safe, warning, and exceeded statuses', function (): void {
@@ -121,10 +121,12 @@ test('budget service calculates dynamic daily budget accurately and tracks safe,
     Carbon::setTestNow(Carbon::parse('2026-11-21 12:00:00'));
 
     try {
+        $user = User::factory()->create();
         $expenseCategory = Category::factory()->expense()->create();
         $incomeCategory = Category::factory()->income()->create();
 
         Budget::factory()->create([
+            'user_id' => $user->id,
             'period_type' => 'monthly',
             'amount' => 3000000,
             'is_dynamic' => false,
@@ -132,6 +134,7 @@ test('budget service calculates dynamic daily budget accurately and tracks safe,
             'end_date' => '2026-11-30',
         ]);
         Budget::factory()->create([
+            'user_id' => $user->id,
             'period_type' => 'daily',
             'amount' => 0,
             'is_dynamic' => true,
@@ -141,6 +144,7 @@ test('budget service calculates dynamic daily budget accurately and tracks safe,
 
         // Spent before today this month: 1.500.000 (so dynamic daily limit = (3.000.000 - 1.500.000) / 10 = 150.000)
         Transaction::factory()->create([
+            'user_id' => $user->id,
             'category_id' => $expenseCategory->id,
             'type' => 'expense',
             'amount' => 1500000,
@@ -148,6 +152,7 @@ test('budget service calculates dynamic daily budget accurately and tracks safe,
         ]);
         // Income must not affect expense totals
         Transaction::factory()->create([
+            'user_id' => $user->id,
             'category_id' => $incomeCategory->id,
             'type' => 'income',
             'amount' => 5000000,
@@ -158,13 +163,14 @@ test('budget service calculates dynamic daily budget accurately and tracks safe,
 
         // Safe: spend 50.000 today (33.3% of 150.000)
         Transaction::factory()->create([
+            'user_id' => $user->id,
             'category_id' => $expenseCategory->id,
             'type' => 'expense',
             'amount' => 50000,
             'transaction_date' => '2026-11-21 09:00:00',
         ]);
 
-        $safeOverview = $service->getBudgetOverview();
+        $safeOverview = $service->getBudgetOverview($user);
         expect($safeOverview['items']['daily']['limit'])->toBe(150000.0)
             ->and($safeOverview['items']['daily']['spent'])->toBe(50000.0)
             ->and($safeOverview['items']['daily']['remaining'])->toBe(100000.0)
@@ -174,13 +180,14 @@ test('budget service calculates dynamic daily budget accurately and tracks safe,
 
         // Warning: spend another 75.000 today (total 125.000 => 83.3% of 150.000, limit stays 150.000!)
         Transaction::factory()->create([
+            'user_id' => $user->id,
             'category_id' => $expenseCategory->id,
             'type' => 'expense',
             'amount' => 75000,
             'transaction_date' => '2026-11-21 11:00:00',
         ]);
 
-        $warningOverview = $service->getBudgetOverview();
+        $warningOverview = $service->getBudgetOverview($user);
         expect($warningOverview['items']['daily']['limit'])->toBe(150000.0)
             ->and($warningOverview['items']['daily']['spent'])->toBe(125000.0)
             ->and($warningOverview['items']['daily']['remaining'])->toBe(25000.0)
@@ -188,13 +195,14 @@ test('budget service calculates dynamic daily budget accurately and tracks safe,
 
         // Exceeded: spend another 40.000 today (total 165.000 => over by 15.000)
         Transaction::factory()->create([
+            'user_id' => $user->id,
             'category_id' => $expenseCategory->id,
             'type' => 'expense',
             'amount' => 40000,
             'transaction_date' => '2026-11-21 13:00:00',
         ]);
 
-        $exceededOverview = $service->getBudgetOverview();
+        $exceededOverview = $service->getBudgetOverview($user);
         expect($exceededOverview['items']['daily']['limit'])->toBe(150000.0)
             ->and($exceededOverview['items']['daily']['remaining'])->toBe(-15000.0)
             ->and($exceededOverview['items']['daily']['over_amount'])->toBe(15000.0)
@@ -209,19 +217,21 @@ test('dynamic daily limit clamps to zero safely when monthly budget was already 
     Carbon::setTestNow(Carbon::parse('2026-11-30 12:00:00'));
 
     try {
+        $user = User::factory()->create();
         $expenseCategory = Category::factory()->expense()->create();
 
-        Budget::factory()->create(['period_type' => 'monthly', 'amount' => 1000000, 'is_dynamic' => false]);
-        Budget::factory()->create(['period_type' => 'daily', 'amount' => 0, 'is_dynamic' => true]);
+        Budget::factory()->create(['user_id' => $user->id, 'period_type' => 'monthly', 'amount' => 1000000, 'is_dynamic' => false]);
+        Budget::factory()->create(['user_id' => $user->id, 'period_type' => 'daily', 'amount' => 0, 'is_dynamic' => true]);
 
         Transaction::factory()->create([
+            'user_id' => $user->id,
             'category_id' => $expenseCategory->id,
             'type' => 'expense',
             'amount' => 1200000,
             'transaction_date' => '2026-11-15 10:00:00',
         ]);
 
-        $overview = app(BudgetService::class)->getBudgetOverview();
+        $overview = app(BudgetService::class)->getBudgetOverview($user);
 
         expect($overview['items']['daily']['limit'])->toBe(0.0)
             ->and($overview['items']['daily']['remaining'])->toBe(0.0)
@@ -248,11 +258,12 @@ test('dashboard displays budget empty state when no budgets configured, and acti
             ->assertSee(route('budgets.index'));
 
         // Configure monthly + dynamic daily and exceed today's allowance
-        Budget::factory()->create(['period_type' => 'monthly', 'amount' => 1000000, 'is_dynamic' => false]);
-        Budget::factory()->create(['period_type' => 'daily', 'amount' => 0, 'is_dynamic' => true]);
+        Budget::factory()->create(['user_id' => $user->id, 'period_type' => 'monthly', 'amount' => 1000000, 'is_dynamic' => false]);
+        Budget::factory()->create(['user_id' => $user->id, 'period_type' => 'daily', 'amount' => 0, 'is_dynamic' => true]);
 
         // 10 days remaining => dynamic daily limit = 100.000; spend 115.000 today => over by 15.000
         Transaction::factory()->create([
+            'user_id' => $user->id,
             'category_id' => $expenseCategory->id,
             'type' => 'expense',
             'amount' => 115000,
@@ -295,7 +306,7 @@ test('user can configure custom monthly cycle start day and validation enforces 
             ->assertRedirect(route('budgets.index'))
             ->assertSessionHas('success');
 
-        $monthly = Budget::where('period_type', 'monthly')->first();
+        $monthly = Budget::forUser($user)->where('period_type', 'monthly')->first();
 
         expect($monthly)->not->toBeNull()
             ->and($monthly->cycle_start_day)->toBe(25)
@@ -348,6 +359,7 @@ test('dynamic daily budget and reports respect custom monthly cycle start day', 
         $expenseCategory = Category::factory()->expense()->create();
 
         Budget::factory()->create([
+            'user_id' => $user->id,
             'period_type' => 'monthly',
             'amount' => 3000000,
             'is_dynamic' => false,
@@ -356,6 +368,7 @@ test('dynamic daily budget and reports respect custom monthly cycle start day', 
             'end_date' => '2026-12-24',
         ]);
         Budget::factory()->create([
+            'user_id' => $user->id,
             'period_type' => 'daily',
             'amount' => 0,
             'is_dynamic' => true,
@@ -366,6 +379,7 @@ test('dynamic daily budget and reports respect custom monthly cycle start day', 
 
         // Expense BEFORE cycle start (20 Nov) MUST be excluded from current cycle!
         Transaction::factory()->create([
+            'user_id' => $user->id,
             'category_id' => $expenseCategory->id,
             'type' => 'expense',
             'amount' => 900000,
@@ -375,6 +389,7 @@ test('dynamic daily budget and reports respect custom monthly cycle start day', 
         // Expense INSIDE cycle before today (26 Nov): 500.000
         // Dynamic daily limit = (3.000.000 - 500.000) / 25 = 100.000
         Transaction::factory()->create([
+            'user_id' => $user->id,
             'category_id' => $expenseCategory->id,
             'type' => 'expense',
             'amount' => 500000,
@@ -383,13 +398,14 @@ test('dynamic daily budget and reports respect custom monthly cycle start day', 
 
         // Expense today (30 Nov): 25.000
         Transaction::factory()->create([
+            'user_id' => $user->id,
             'category_id' => $expenseCategory->id,
             'type' => 'expense',
             'amount' => 25000,
             'transaction_date' => '2026-11-30 09:00:00',
         ]);
 
-        $overview = app(BudgetService::class)->getBudgetOverview();
+        $overview = app(BudgetService::class)->getBudgetOverview($user);
 
         expect($overview['items']['monthly']['spent'])->toBe(525000.0)
             ->and($overview['items']['monthly']['period_range_label'])->toBe('25 Nov – 24 Des')

@@ -36,9 +36,27 @@ class AuthenticatedSessionController extends Controller
             ]);
         }
 
+        $user = $request->user();
+
+        if ($user === null || ! $user->is_active) {
+            Auth::guard('web')->logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            throw ValidationException::withMessages([
+                'email' => 'Akun Anda sedang dinonaktifkan. Hubungi administrator.',
+            ])->redirectTo(route('login'));
+        }
+
+        $user->forceFill(['last_login_at' => now()])->save();
+
         $request->session()->regenerate();
 
-        return redirect()->intended(route('home'));
+        $defaultDestination = $user->isAdmin()
+            ? route('admin.dashboard')
+            : route('home');
+
+        return redirect()->intended($defaultDestination);
     }
 
     /**
